@@ -1,0 +1,6 @@
+target/
+/var/
+__pycache__/
+/deploy/terraform/.terraform/
+/deploy/terraform/*.tfstate*
+/deploy/terraform/tfplan
