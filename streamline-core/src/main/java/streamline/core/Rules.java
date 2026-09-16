@@ -15,6 +15,16 @@ public final class Rules {
 
   public static final long WINDOW_MS = 60_000;
 
+  /**
+   * How long the stream remembers an event id. The batch replay
+   * deduplicates over its whole range, so the two agree only while every
+   * duplicate arrives within this horizon of the first copy; producers
+   * resend at most {@link #MAX_DUPLICATE_GAP_MS} later, far inside it.
+   */
+  public static final long DEDUP_HORIZON_MS = 600_000;
+
+  public static final long MAX_DUPLICATE_GAP_MS = 10_000;
+
   private Rules() {}
 
   public static boolean isLate(Event e) {
@@ -23,6 +33,10 @@ public final class Rules {
 
   public static long windowStart(long eventTimeMs) {
     return Math.floorDiv(eventTimeMs, WINDOW_MS) * WINDOW_MS;
+  }
+
+  public static String dedupKey(Event e) {
+    return e.eventId();
   }
 
   public static WindowKey windowOf(Event e) {
