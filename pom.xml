@@ -11,6 +11,8 @@
 
   <modules>
     <module>streamline-core</module>
+    <module>streamline-lake</module>
+    <module>streamline-load</module>
   </modules>
 
   <properties>

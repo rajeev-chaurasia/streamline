@@ -1,5 +1,6 @@
 package streamline.core;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -26,8 +27,8 @@ public final class ReferencePipeline {
   public static Result run(List<byte[]> records) {
     Set<String> seen = new HashSet<>();
     Map<WindowKey, Aggregate> windows = new TreeMap<>();
-    List<Event> onTime = new java.util.ArrayList<>();
-    List<Event> late = new java.util.ArrayList<>();
+    List<Event> onTime = new ArrayList<>();
+    List<Event> late = new ArrayList<>();
     long duplicates = 0;
     long malformed = 0;
     long ticks = 0;
