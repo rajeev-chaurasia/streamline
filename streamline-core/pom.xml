@@ -10,4 +10,37 @@
   </parent>
   <artifactId>streamline-core</artifactId>
   <name>Streamline shared rules</name>
+
+  <build>
+    <plugins>
+      <!-- Both jobs compile this module in. If it could see Flink or Spark it
+           could behave differently inside each, so it may depend on nothing
+           but the JDK outside its tests. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>jdk-only</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <bannedDependencies>
+                  <excludes>
+                    <exclude>*:*:*:*:compile</exclude>
+                    <exclude>*:*:*:*:runtime</exclude>
+                    <exclude>*:*:*:*:provided</exclude>
+                    <exclude>*:*:*:*:system</exclude>
+                  </excludes>
+                  <message>streamline-core must depend on the JDK alone</message>
+                </bannedDependencies>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
 </project>
