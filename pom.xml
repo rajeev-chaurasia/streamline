@@ -13,6 +13,7 @@
     <module>streamline-core</module>
     <module>streamline-lake</module>
     <module>streamline-load</module>
+    <module>streamline-flink</module>
   </modules>
 
   <properties>
@@ -33,6 +34,9 @@
     <junit.version>5.14.5</junit.version>
     <testcontainers.version>2.0.5</testcontainers.version>
     <slf4j.version>2.0.18</slf4j.version>
+    <!-- The opens Flink and Spark ask for on Java 17, so their serializers
+         can reach JDK internals in tests and local runs. -->
+    <jdk.opens>--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.locks=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-exports=java.base/sun.nio.ch=ALL-UNNAMED</jdk.opens>
   </properties>
 
   <dependencyManagement>
