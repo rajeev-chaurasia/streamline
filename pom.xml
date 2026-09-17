@@ -15,6 +15,7 @@
     <module>streamline-load</module>
     <module>streamline-flink</module>
     <module>streamline-spark</module>
+    <module>streamline-it</module>
   </modules>
 
   <properties>
