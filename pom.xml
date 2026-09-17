@@ -14,6 +14,7 @@
     <module>streamline-lake</module>
     <module>streamline-load</module>
     <module>streamline-flink</module>
+    <module>streamline-spark</module>
   </modules>
 
   <properties>

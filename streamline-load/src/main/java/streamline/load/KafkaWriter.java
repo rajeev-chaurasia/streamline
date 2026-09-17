@@ -7,10 +7,12 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.admin.OffsetSpec;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 
 /** Topic setup and producer settings shared by every way of writing load. */
@@ -24,6 +26,32 @@ public final class KafkaWriter {
               "unclean.leader.election.enable", "false")))).all().get();
     } catch (InterruptedException | ExecutionException e) {
       throw new IllegalStateException("cannot create topic " + topic, e);
+    }
+  }
+
+  /**
+   * Per partition, the first offset and the offset after the last record,
+   * written as the CSV a replay reads.
+   */
+  public static void writeOffsets(String bootstrap, String topic, java.nio.file.Path csv) {
+    try (Admin admin = Admin.create(Map.of("bootstrap.servers", bootstrap))) {
+      var desc = admin.describeTopics(List.of(topic)).allTopicNames().get().get(topic);
+      Map<TopicPartition, OffsetSpec> earliest = new java.util.HashMap<>();
+      Map<TopicPartition, OffsetSpec> latest = new java.util.HashMap<>();
+      for (var p : desc.partitions()) {
+        earliest.put(new TopicPartition(topic, p.partition()), OffsetSpec.earliest());
+        latest.put(new TopicPartition(topic, p.partition()), OffsetSpec.latest());
+      }
+      var start = admin.listOffsets(earliest).all().get();
+      var end = admin.listOffsets(latest).all().get();
+      StringBuilder b = new StringBuilder("partition,start,end\n");
+      for (int p = 0; p < desc.partitions().size(); p++) {
+        TopicPartition tp = new TopicPartition(topic, p);
+        b.append(p).append(',').append(start.get(tp).offset()).append(',').append(end.get(tp).offset()).append('\n');
+      }
+      java.nio.file.Files.writeString(csv, b.toString());
+    } catch (InterruptedException | ExecutionException | java.io.IOException e) {
+      throw new IllegalStateException("cannot record offsets of " + topic, e);
     }
   }
 

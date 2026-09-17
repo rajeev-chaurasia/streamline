@@ -12,7 +12,7 @@ public record Event(
     long produceTimeMs,
     long value,
     int schemaVersion,
-    String unit) {
+    String unit) implements java.io.Serializable {
 
   /**
    * Category of the records a producer writes once per partition after its
