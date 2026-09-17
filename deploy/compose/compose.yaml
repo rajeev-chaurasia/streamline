@@ -1,0 +1,122 @@
+# The whole pipeline on one machine at the smallest size that runs it: one
+# broker, one TaskManager slot, Spark in local mode, one Trino node. It
+# proves the pieces fit together; it measures nothing. Data lives in tmpfs
+# so stopping the stack leaves nothing behind.
+name: streamline
+
+x-s3: &s3
+  S3_ENDPOINT: http://seaweedfs:8333
+
+services:
+  kafka:
+    image: apache/kafka:4.1.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms512m
+    # The broker runs as a non-root user, so its tmpfs must be writable by all.
+    volumes:
+      - {type: tmpfs, target: /var/lib/kafka/data, tmpfs: {mode: 01777}}
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 5s
+      retries: 30
+
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: lake
+      POSTGRES_PASSWORD: lake
+      POSTGRES_DB: lake
+    tmpfs: [/var/lib/postgresql/data]
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lake"]
+      interval: 2s
+      retries: 30
+
+  # MinIO no longer publishes images; SeaweedFS speaks the same S3 API.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-volume.max=8"]
+    tmpfs: [/data]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/status"]
+      interval: 2s
+      retries: 30
+
+  jobmanager:
+    image: flink:2.3.0-java17
+    command: jobmanager
+    environment:
+      ENABLE_BUILT_IN_PLUGINS: flink-s3-fs-hadoop-2.3.0.jar
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        jobmanager.memory.process.size: 900m
+        s3.endpoint: http://seaweedfs:8333
+        s3.path.style.access: true
+        s3.access-key: lake
+        s3.secret-key: lakesecret
+    volumes:
+      - ../../streamline-flink/target:/jobs:ro
+      - ./lake.properties:/etc/streamline/lake.properties:ro
+    mem_limit: 1g
+    depends_on:
+      seaweedfs: {condition: service_healthy}
+
+  taskmanager:
+    image: flink:2.3.0-java17
+    command: taskmanager
+    environment:
+      ENABLE_BUILT_IN_PLUGINS: flink-s3-fs-hadoop-2.3.0.jar
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: jobmanager
+        taskmanager.numberOfTaskSlots: 1
+        taskmanager.memory.process.size: 1400m
+        s3.endpoint: http://seaweedfs:8333
+        s3.path.style.access: true
+        s3.access-key: lake
+        s3.secret-key: lakesecret
+    mem_limit: 1536m
+    depends_on: [jobmanager]
+
+  trino:
+    image: trinodb/trino:484
+    volumes:
+      - ./trino/catalog:/etc/trino/catalog:ro
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/v1/info/state"]
+      interval: 5s
+      retries: 60
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  # One-off containers, started by script/compose_e2e.sh with docker compose run.
+  loader:
+    image: eclipse-temurin:17-jre
+    profiles: [tools]
+    volumes:
+      - ../../streamline-load/target:/jobs:ro
+      - ../../var/compose:/out
+    mem_limit: 768m
+
+  spark:
+    image: apache/spark:4.1.4-java17
+    profiles: [tools]
+    user: root
+    volumes:
+      - ../../streamline-spark/target:/jobs:ro
+      - ./lake.properties:/etc/streamline/lake.properties:ro
+      - ../../var/compose:/out
+    mem_limit: 1536m
