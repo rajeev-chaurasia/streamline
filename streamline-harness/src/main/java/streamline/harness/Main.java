@@ -23,13 +23,14 @@ public final class Main {
 
   public static void main(String[] argv) throws Exception {
     if (argv.length == 0) {
-      throw new IllegalArgumentException("usage: validate|reconcile|evolve ...");
+      throw new IllegalArgumentException("usage: validate|reconcile|evolve|pruning ...");
     }
     String[] rest = Arrays.copyOfRange(argv, 1, argv.length);
     int status = switch (argv[0]) {
       case "validate" -> validate(rest);
       case "reconcile" -> reconcile(rest);
       case "evolve" -> evolve(rest);
+      case "pruning" -> pruning(rest);
       default -> throw new IllegalArgumentException("unknown command " + argv[0]);
     };
     System.exit(status);
@@ -59,6 +60,14 @@ public final class Main {
     Args a = Args.parse(argv, Set.of("lake", "namespace"));
     try (var c = Lake.catalog(Lake.load(Path.of(a.get("lake"))))) {
       Tables.evolve(c, a.get("namespace"));
+    }
+    return 0;
+  }
+
+  static int pruning(String[] argv) throws Exception {
+    Args a = Args.parse(argv, Set.of("trino", "namespace", "out"));
+    try (Trino t = new Trino(a.get("trino"))) {
+      JSON.writeValue(Path.of(a.get("out")).toFile(), Pruning.measure(t, a.get("namespace")));
     }
     return 0;
   }

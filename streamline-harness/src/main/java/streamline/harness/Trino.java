@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import io.trino.jdbc.QueryStats;
+import io.trino.jdbc.TrinoResultSet;
 
 /** A thin JDBC wrapper: every validation is plain SQL that a reader can paste into Trino. */
 public final class Trino implements AutoCloseable {
@@ -40,6 +42,22 @@ public final class Trino implements AutoCloseable {
       }
     }
     return out;
+  }
+
+  /** Runs a query to completion and returns what Trino says it read. */
+  public Map<String, Object> stats(String sql) throws SQLException {
+    try (Statement s = conn.createStatement(); ResultSet r = s.executeQuery(sql)) {
+      while (r.next()) {
+        // Drain the result so the statistics cover the whole query.
+      }
+      QueryStats q = r.unwrap(TrinoResultSet.class).getStats();
+      Map<String, Object> m = new LinkedHashMap<>();
+      m.put("sql", sql);
+      m.put("splits", q.getTotalSplits());
+      m.put("processed_rows", q.getProcessedRows());
+      m.put("physical_input_bytes", q.getPhysicalInputBytes());
+      return m;
+    }
   }
 
   public long count(String sql) throws SQLException {
