@@ -12,19 +12,19 @@ import org.testcontainers.images.builder.Transferable;
  * the compose stack. The test JVM reaches them on mapped ports and Trino on
  * the container network, and both see the same table locations.
  */
-final class LakeStack implements AutoCloseable {
-  final Network net = Network.newNetwork();
-  final GenericContainer<?> postgres = new GenericContainer<>("postgres:17.12")
+public final class LakeStack implements AutoCloseable {
+  public final Network net = Network.newNetwork();
+  public final GenericContainer<?> postgres = new GenericContainer<>("postgres:17.12")
       .withNetwork(net).withNetworkAliases("postgres")
       .withEnv(Map.of("POSTGRES_USER", "lake", "POSTGRES_PASSWORD", "lake", "POSTGRES_DB", "lake"))
       .withExposedPorts(5432)
       .waitingFor(Wait.forLogMessage(".*ready to accept connections.*\\n", 2));
-  final GenericContainer<?> s3 = new GenericContainer<>("chrislusf/seaweedfs:4.56")
+  public final GenericContainer<?> s3 = new GenericContainer<>("chrislusf/seaweedfs:4.56")
       .withNetwork(net).withNetworkAliases("seaweedfs")
       .withCommand("server", "-dir=/data", "-s3", "-s3.port=8333", "-volume.max=8")
       .withExposedPorts(8333)
       .waitingFor(Wait.forHttp("/status").forPort(8333).withStartupTimeout(Duration.ofMinutes(2)));
-  final GenericContainer<?> trino = new GenericContainer<>("trinodb/trino:484")
+  public final GenericContainer<?> trino = new GenericContainer<>("trinodb/trino:484")
       .withNetwork(net)
       .withCopyToContainer(Transferable.of("""
           connector.name=iceberg
@@ -45,14 +45,14 @@ final class LakeStack implements AutoCloseable {
       .withExposedPorts(8080)
       .waitingFor(Wait.forLogMessage(".*SERVER STARTED.*\\n", 1).withStartupTimeout(Duration.ofMinutes(3)));
 
-  LakeStack() throws Exception {
+  public LakeStack() throws Exception {
     postgres.start();
     s3.start();
     s3.execInContainer("sh", "-c", "echo 's3.bucket.create -name lake' | weed shell");
     trino.start();
   }
 
-  Map<String, String> lake() {
+  public Map<String, String> lake() {
     return Map.of(
         "uri", "jdbc:postgresql://localhost:" + postgres.getMappedPort(5432) + "/lake",
         "jdbc.user", "lake", "jdbc.password", "lake",
@@ -64,7 +64,7 @@ final class LakeStack implements AutoCloseable {
         "client.region", "us-east-1");
   }
 
-  String trinoUrl() {
+  public String trinoUrl() {
     return "jdbc:trino://localhost:" + trino.getMappedPort(8080) + "/lake";
   }
 

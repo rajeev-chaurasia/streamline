@@ -131,7 +131,7 @@ public final class Replay {
         uniqueCount - late, windowCount));
   }
 
-  private static Event decodeOrNull(byte[] v) {
+  static Event decodeOrNull(byte[] v) {
     try {
       return EventCodec.decode(v);
     } catch (EventCodec.MalformedEventException e) {

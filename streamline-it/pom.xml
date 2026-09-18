@@ -33,6 +33,19 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>streamline</groupId>
+      <artifactId>streamline-harness</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>streamline</groupId>
+      <artifactId>streamline-harness</artifactId>
+      <version>${project.version}</version>
+      <type>test-jar</type>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.apache.hadoop</groupId>
       <artifactId>hadoop-client-api</artifactId>
       <version>${hadoop.version}</version>

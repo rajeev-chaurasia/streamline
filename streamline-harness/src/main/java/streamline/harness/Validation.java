@@ -50,7 +50,7 @@ public final class Validation {
     }
   }
 
-  static String millis(String col) {
+  public static String millis(String col) {
     return "CAST(to_unixtime(" + col + ") * 1000 AS bigint)";
   }
 

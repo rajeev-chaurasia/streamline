@@ -24,8 +24,8 @@ final class Jobs {
     run("spark.target", "streamline.spark.Replay", List.of("-Dspark.master=local[2]"), log, args);
   }
 
-  private static void run(String targetProp, String main, List<String> jvmArgs, Path log, String... args)
-      throws IOException, InterruptedException {
+  /** The command line that starts {@code main} on its module's classpath, before its own arguments. */
+  static List<String> command(String targetProp, String main, List<String> jvmArgs) throws IOException {
     Path target = Path.of(System.getProperty(targetProp));
     String cp = target.resolve("classes") + java.io.File.pathSeparator
         + Files.readString(target.resolve("job-classpath.txt")).trim();
@@ -37,6 +37,12 @@ final class Jobs {
     cmd.add("-cp");
     cmd.add(cp);
     cmd.add(main);
+    return cmd;
+  }
+
+  private static void run(String targetProp, String main, List<String> jvmArgs, Path log, String... args)
+      throws IOException, InterruptedException {
+    List<String> cmd = command(targetProp, main, jvmArgs);
     cmd.addAll(Arrays.asList(args));
     Process p = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(log.toFile()).start();
     if (!p.waitFor(5, TimeUnit.MINUTES)) {
