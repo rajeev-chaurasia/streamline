@@ -69,7 +69,9 @@ class CompactTest {
 
     @SuppressWarnings("unchecked")
     Map<String, Long> events = (Map<String, Long>) r.get(Tables.EVENTS);
-    assertTrue(events.get("files_after") < events.get("files_before") / 4, r.toString());
+    long partitions = spark.sql("SELECT DISTINCT partition FROM lake.small.events.files").count();
+    assertEquals(partitions, events.get("files_after"), "each partition ends as one file: " + r);
+    assertTrue(events.get("files_before") >= 10 * partitions, r.toString());
     assertEquals(before, windows("small"));
   }
 }

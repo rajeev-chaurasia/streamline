@@ -63,7 +63,7 @@ public final class Repair {
     OffsetRange range = OffsetRange.read(a.get("topic"), Path.of(a.get("offsets")));
     Plan plan = plan(new ObjectMapper().readTree(Path.of(a.get("report")).toFile()));
     SparkSession spark = Replay.session(SparkSession.builder().appName("streamline-repair"), lake);
-    run(spark, a.get("bootstrap"), range, a.get("namespace"), plan);
+    run(spark, a.get("bootstrap"), range, lake, a.get("namespace"), plan);
     Files.writeString(Path.of(a.get("out")), plan.json());
     spark.stop();
   }
@@ -102,7 +102,8 @@ public final class Repair {
     return new Plan(events, stream, batch);
   }
 
-  public static void run(SparkSession spark, String bootstrap, OffsetRange range, String ns, Plan plan) {
+  public static void run(SparkSession spark, String bootstrap, OffsetRange range, Map<String, String> lake, String ns,
+      Plan plan) {
     if (plan.empty()) {
       return;
     }
@@ -116,10 +117,18 @@ public final class Repair {
         .persist(StorageLevel.MEMORY_AND_DISK());
     if (!plan.events().isEmpty()) {
       Set<Long> hours = plan.events();
+      boolean withUnit;
+      try (var c = Lake.catalog(lake)) {
+        withUnit = Tables.hasUnit(c, ns);
+      }
       JavaRDD<Row> rows = unique.filter(e -> hours.contains(Math.floorDiv(e.eventTimeMs(), 3_600_000L)))
-          .map(e -> RowFactory.create(e.eventId(), e.sourceId(), e.category(), Instant.ofEpochMilli(e.eventTimeMs()),
-              Instant.ofEpochMilli(e.produceTimeMs()), e.value(), e.schemaVersion()));
-      overwrite(spark.createDataFrame(rows, EVENT_ROW), ns, Tables.EVENTS);
+          .map(e -> withUnit
+              ? RowFactory.create(e.eventId(), e.sourceId(), e.category(), Instant.ofEpochMilli(e.eventTimeMs()),
+                  Instant.ofEpochMilli(e.produceTimeMs()), e.value(), e.schemaVersion(), e.unit())
+              : RowFactory.create(e.eventId(), e.sourceId(), e.category(), Instant.ofEpochMilli(e.eventTimeMs()),
+                  Instant.ofEpochMilli(e.produceTimeMs()), e.value(), e.schemaVersion()));
+      overwrite(spark.createDataFrame(rows, withUnit ? EVENT_ROW.add(Tables.UNIT, DataTypes.StringType, true) : EVENT_ROW),
+          ns, Tables.EVENTS);
     }
     JavaPairRDD<WindowKey, Aggregate> windows = unique
         .mapToPair(e -> new Tuple2<>(Rules.windowOf(e), Aggregate.of(e)))

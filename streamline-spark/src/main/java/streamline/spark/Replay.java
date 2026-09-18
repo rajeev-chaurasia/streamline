@@ -75,7 +75,9 @@ public final class Replay {
   public static SparkSession session(SparkSession.Builder b, Map<String, String> lake) {
     b.config("spark.sql.catalog.lake", "org.apache.iceberg.spark.SparkCatalog")
         .config("spark.sql.catalog.lake.catalog-impl", "org.apache.iceberg.jdbc.JdbcCatalog")
-        .config("spark.sql.extensions", "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
+        // The stream commits every few seconds; a cached table would hand
+        // this session a snapshot from before the commits it must see.
+        .config("spark.sql.catalog.lake.cache-enabled", "false")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.datetime.java8API.enabled", "true");
     lake.forEach((k, v) -> b.config("spark.sql.catalog.lake." + k, v));

@@ -12,11 +12,20 @@ import streamline.core.WindowKey;
 final class Rows {
   private Rows() {}
 
-  static RowData event(Event e) {
-    return GenericRowData.of(
-        StringData.fromString(e.eventId()), e.sourceId(), e.category(),
-        TimestampData.fromEpochMillis(e.eventTimeMs()), TimestampData.fromEpochMillis(e.produceTimeMs()),
-        e.value(), e.schemaVersion());
+  /** {@code withUnit} follows the table's schema when the job started, not the record's version. */
+  static RowData event(Event e, boolean withUnit) {
+    GenericRowData r = new GenericRowData(withUnit ? 8 : 7);
+    r.setField(0, StringData.fromString(e.eventId()));
+    r.setField(1, e.sourceId());
+    r.setField(2, e.category());
+    r.setField(3, TimestampData.fromEpochMillis(e.eventTimeMs()));
+    r.setField(4, TimestampData.fromEpochMillis(e.produceTimeMs()));
+    r.setField(5, e.value());
+    r.setField(6, e.schemaVersion());
+    if (withUnit) {
+      r.setField(7, e.unit() == null ? null : StringData.fromString(e.unit()));
+    }
+    return r;
   }
 
   static RowData aggregate(WindowKey k, Aggregate a) {

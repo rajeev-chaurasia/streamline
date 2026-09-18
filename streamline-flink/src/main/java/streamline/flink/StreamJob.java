@@ -66,9 +66,12 @@ public final class StreamJob {
   }
 
   public static void build(StreamExecutionEnvironment env, Settings s) {
+    Schema eventSchema;
     try (JdbcCatalog c = Lake.catalog(s.lake())) {
       Tables.ensure(c, s.namespace());
+      eventSchema = c.loadTable(Tables.id(s.namespace(), Tables.EVENTS)).schema();
     }
+    boolean withUnit = eventSchema.findField(Tables.UNIT) != null;
     env.setParallelism(s.parallelism());
     env.enableCheckpointing(s.checkpointMs(), CheckpointingMode.EXACTLY_ONCE);
     // Dedup state holds every id seen within the horizon, megabytes even in
@@ -96,10 +99,10 @@ public final class StreamJob {
         .withTimestampAssigner((e, ts) -> e.eventTimeMs());
 
     SingleOutputStreamOperator<Event> split = env
-        .fromSource(source.build(), watermarks, "kafka")
-        .filter(e -> !e.isTick()).name("drop-ticks")
+        .fromSource(source.build(), watermarks, "kafka").uid("kafka")
+        .filter(e -> !e.isTick()).name("drop-ticks").uid("drop-ticks")
         .keyBy(Event::eventId)
-        .process(new Dedup()).name("dedup")
+        .process(new Dedup()).name("dedup").uid("dedup")
         .process(new ProcessFunction<Event, Event>() {
           private static final long serialVersionUID = 1L;
 
@@ -111,7 +114,7 @@ public final class StreamJob {
               out.collect(e);
             }
           }
-        }).name("lateness");
+        }).name("lateness").uid("lateness");
 
     SingleOutputStreamOperator<RowData> windows = split
         .keyBy(Event::category)
@@ -119,11 +122,14 @@ public final class StreamJob {
         .sideOutputLateData(WATERMARK_LATE)
         .aggregate(new Accumulate(), new Emit(),
             TypeInformation.of(Aggregate.class), TypeInformation.of(Aggregate.class), rowType(Tables.AGG_SCHEMA))
-        .name("windows");
+        .name("windows").uid("windows");
 
-    sink(s, Tables.EVENTS, toRows(split), "events");
-    sink(s, Tables.EVENTS_LATE, toRows(split.getSideOutput(LATE)), "events-late");
-    sink(s, Tables.WATERMARK_LATE, toRows(windows.getSideOutput(WATERMARK_LATE)), "watermark-late");
+    // Every stateful operator has a fixed uid so a savepoint taken before a
+    // schema change restores into the job started after it.
+    sink(s, Tables.EVENTS, toRows(split, eventSchema, withUnit, "events-rows"), "events");
+    sink(s, Tables.EVENTS_LATE, toRows(split.getSideOutput(LATE), eventSchema, withUnit, "late-rows"), "events-late");
+    sink(s, Tables.WATERMARK_LATE, toRows(windows.getSideOutput(WATERMARK_LATE), eventSchema, withUnit,
+        "watermark-late-rows"), "watermark-late");
     sink(s, Tables.AGG_STREAM, windows, "aggregates");
   }
 
@@ -131,8 +137,8 @@ public final class StreamJob {
     return FlinkCompatibilityUtil.toTypeInfo(FlinkSchemaUtil.convert(schema));
   }
 
-  private static DataStream<RowData> toRows(DataStream<Event> events) {
-    return events.map(Rows::event, rowType(Tables.EVENT_SCHEMA));
+  private static DataStream<RowData> toRows(DataStream<Event> events, Schema schema, boolean withUnit, String uid) {
+    return events.map(e -> Rows.event(e, withUnit), rowType(schema)).uid(uid);
   }
 
   private static void sink(Settings s, String table, DataStream<RowData> rows, String name) {

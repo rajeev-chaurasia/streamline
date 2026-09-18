@@ -43,13 +43,14 @@ public final class Compact {
       for (String name : TABLES) {
         Table t = catalog.loadTable(Tables.id(ns, name));
         long before = dataFiles(t);
+        // One commit for the whole rewrite: committing groups separately lets
+        // them race each other, and a group that loses is skipped silently.
         RewriteDataFiles.Result r = SparkActions.get(spark).rewriteDataFiles(t)
-            .option(RewriteDataFiles.PARTIAL_PROGRESS_ENABLED, "true")
             .option("min-input-files", "2")
             .execute();
         t.refresh();
         out.put(name, Map.of("files_before", before, "files_after", dataFiles(t),
-            "rewritten", r.rewrittenDataFilesCount(), "added", r.addedDataFilesCount()));
+            "rewritten", (long) r.rewrittenDataFilesCount(), "added", (long) r.addedDataFilesCount()));
       }
     }
     return out;

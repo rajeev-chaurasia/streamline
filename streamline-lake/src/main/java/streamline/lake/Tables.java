@@ -27,6 +27,9 @@ public final class Tables {
 
   public static final int EVENT_BUCKETS = 8;
 
+  /** Added by schema version 2 of the event; optional so version 1 rows stay valid. */
+  public static final String UNIT = "unit";
+
   public static final Schema EVENT_SCHEMA = new Schema(
       Types.NestedField.required(1, "event_id", Types.StringType.get()),
       Types.NestedField.required(2, "source_id", Types.IntegerType.get()),
@@ -77,6 +80,24 @@ public final class Tables {
         catalog.createTable(id(namespace, t), AGG_SCHEMA, AGG_SPEC, PROPS);
       }
     }
+  }
+
+  /**
+   * Adds the version 2 column to every events table. Additive and optional
+   * only: old rows read it as null and old writers keep working until they
+   * restart with the new schema.
+   */
+  public static void evolve(Catalog catalog, String namespace) {
+    for (String t : new String[] {EVENTS, EVENTS_LATE, WATERMARK_LATE}) {
+      var table = catalog.loadTable(id(namespace, t));
+      if (table.schema().findField(UNIT) == null) {
+        table.updateSchema().addColumn(UNIT, Types.StringType.get()).commit();
+      }
+    }
+  }
+
+  public static boolean hasUnit(Catalog catalog, String namespace) {
+    return catalog.loadTable(id(namespace, EVENTS)).schema().findField(UNIT) != null;
   }
 
   /** The (hour, bucket) partition an on-time event lands in, as Iceberg computes it. */
