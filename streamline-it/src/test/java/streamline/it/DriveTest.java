@@ -16,6 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.kafka.KafkaContainer;
 import streamline.core.Aggregate;
 import streamline.core.WindowKey;
+import streamline.harness.Visibility;
 import streamline.lake.Lake;
 import streamline.lake.TableReader;
 import streamline.lake.Tables;
@@ -88,6 +89,28 @@ class DriveTest {
       }
       try (JdbcCatalog c = Lake.catalog(lake)) {
         assertEquals(expected, TableReader.aggregates(c.loadTable(Tables.id("drive", Tables.AGG_STREAM))));
+        var events = c.loadTable(Tables.id("drive", Tables.EVENTS));
+        assertEquals(TableReader.count(events), Visibility.extract(events, out));
+      }
+      // Every row became visible after it was produced, and each marker was
+      // seen no earlier than the commit of the snapshot it was found in.
+      Map<String, Long> committedAt = new java.util.HashMap<>();
+      List<String> snaps = Files.readAllLines(out.resolve("snapshots.csv"));
+      for (String line : snaps.subList(1, snaps.size())) {
+        String[] f = line.split(",", -1);
+        committedAt.put(f[0], Long.parseLong(f[2]));
+      }
+      try (var in = new java.io.BufferedReader(new java.io.InputStreamReader(
+          new java.util.zip.GZIPInputStream(Files.newInputStream(out.resolve("visibility.csv.gz")))))) {
+        in.readLine();
+        for (String line = in.readLine(); line != null; line = in.readLine()) {
+          String[] f = line.split(",");
+          assertTrue(committedAt.get(f[0]) >= Long.parseLong(f[1]), line);
+        }
+      }
+      for (String line : probe.subList(1, probe.size())) {
+        String[] f = line.split(",", -1);
+        assertTrue(Long.parseLong(f[2]) >= committedAt.get(f[3]), line);
       }
     }
   }
