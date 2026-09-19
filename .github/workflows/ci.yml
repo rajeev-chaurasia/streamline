@@ -23,3 +23,22 @@ jobs:
           ruby-version: "3.4"
       - run: ruby script/check_prose.rb
       - run: mvn -B -q verify
+
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: The validator catches what it claims to catch
+        run: python3 -m unittest discover -s script -p 'test_*.py'
+      - name: Recompute every published number from the raw files and check the manifests
+        run: |
+          dirs=$(find evidence -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
+          [ -z "$dirs" ] || python3 script/validate_evidence.py check $dirs
+      - name: Check the manifests with a tool this repository did not write
+        run: |
+          for d in evidence/*/; do
+            if [ -f "$d/SHA256SUMS" ]; then (cd "$d" && sha256sum -c --quiet SHA256SUMS) || exit 1; fi
+          done
