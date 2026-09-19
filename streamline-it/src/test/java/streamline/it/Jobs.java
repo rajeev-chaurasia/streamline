@@ -20,6 +20,13 @@ final class Jobs {
     run("flink.target", "streamline.flink.StreamJob", List.of(), log, args);
   }
 
+  /** Starts the streaming job without waiting, for runs where it must keep running. */
+  static Process startFlink(Path log, String... args) throws IOException {
+    List<String> cmd = command("flink.target", "streamline.flink.StreamJob", List.of());
+    cmd.addAll(Arrays.asList(args));
+    return new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+  }
+
   static void spark(Path log, String... args) throws Exception {
     run("spark.target", "streamline.spark.Replay", List.of("-Dspark.master=local[2]"), log, args);
   }

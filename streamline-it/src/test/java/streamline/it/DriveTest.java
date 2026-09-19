@@ -1,0 +1,94 @@
+package streamline.it;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import org.apache.iceberg.jdbc.JdbcCatalog;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.testcontainers.kafka.KafkaContainer;
+import streamline.core.Aggregate;
+import streamline.core.WindowKey;
+import streamline.lake.Lake;
+import streamline.lake.TableReader;
+import streamline.lake.Tables;
+import streamline.load.Drive;
+import streamline.load.Generator;
+import streamline.load.KafkaWriter;
+import streamline.load.Probe;
+
+/**
+ * A miniature of the measured run: the paced driver against a live stream.
+ * Every record is acknowledged, the lag drains to zero, every marker becomes
+ * visible after it was produced, and the stream's windows match what the
+ * driver says it sent.
+ */
+class DriveTest {
+  @TempDir Path dir;
+
+  @Test
+  void pacedLoadIsFullyAccountedFor() throws Exception {
+    try (KafkaContainer kafka = new KafkaContainer("apache/kafka:4.1.0")) {
+      kafka.start();
+      String bootstrap = kafka.getBootstrapServers();
+      Path lakeFile = dir.resolve("lake.properties");
+      Files.writeString(lakeFile, "uri=jdbc:sqlite:" + dir.resolve("catalog.db") + "\n"
+          + "warehouse=" + dir.resolve("warehouse").toUri() + "\n");
+      Map<String, String> lake = Lake.load(lakeFile);
+      try (JdbcCatalog c = Lake.catalog(lake)) {
+        Tables.ensure(c, "drive");
+      }
+      KafkaWriter.createTopic(bootstrap, "drive", 4, (short) 1);
+      Process flink = Jobs.startFlink(dir.resolve("flink.log"), "--bootstrap", bootstrap, "--topic", "drive",
+          "--group", "drive", "--lake", lakeFile.toString(), "--namespace", "drive",
+          "--checkpoint-dir", dir.resolve("checkpoints").toUri().toString(), "--checkpoint-ms", "1000");
+      Path out = dir.resolve("out");
+      try (JdbcCatalog c = Lake.catalog(lake)) {
+        Thread.sleep(10_000);
+        assertTrue(flink.isAlive(), "the stream did not start; see flink.log");
+        Drive.run(bootstrap, "drive", new Generator.Config(31, 4, 0.01, 0.002, 20_000, Long.MAX_VALUE), 16_000, 2_000,
+            new Probe(c.loadTable(Tables.id("drive", Tables.EVENTS))),
+            new Drive.LagSampler(bootstrap, "drive", "drive"), out, 120);
+      } finally {
+        flink.destroy();
+        flink.waitFor();
+      }
+
+      long sent = 0;
+      long acked = 0;
+      List<String> seconds = Files.readAllLines(out.resolve("producer_seconds.csv"));
+      for (String line : seconds.subList(1, seconds.size())) {
+        String[] f = line.split(",");
+        sent += Long.parseLong(f[1]);
+        acked += Long.parseLong(f[2]);
+      }
+      assertEquals(16_000, sent);
+      assertEquals(16_000, acked);
+      List<String> lag = Files.readAllLines(out.resolve("lag.csv"));
+      assertTrue(lag.get(lag.size() - 1).endsWith(",0"), "lag never drained: " + lag.get(lag.size() - 1));
+      List<String> probe = Files.readAllLines(out.resolve("probe.csv"));
+      assertTrue(probe.size() > 5, "about one marker per second");
+      for (String line : probe.subList(1, probe.size())) {
+        String[] f = line.split(",", -1);
+        assertFalse(f[2].isEmpty(), "marker never seen: " + line);
+        assertTrue(Long.parseLong(f[2]) >= Long.parseLong(f[1]), line);
+      }
+      Map<WindowKey, Aggregate> expected = new TreeMap<>();
+      List<String> rows = Files.readAllLines(out.resolve("expected_aggs.csv"));
+      for (String line : rows.subList(1, rows.size())) {
+        long[] f = Arrays.stream(line.split(",")).mapToLong(Long::parseLong).toArray();
+        expected.put(new WindowKey((int) f[0], f[1]), new Aggregate(f[2], f[3], f[4], f[5], f[6]));
+      }
+      try (JdbcCatalog c = Lake.catalog(lake)) {
+        assertEquals(expected, TableReader.aggregates(c.loadTable(Tables.id("drive", Tables.AGG_STREAM))));
+      }
+    }
+  }
+}
