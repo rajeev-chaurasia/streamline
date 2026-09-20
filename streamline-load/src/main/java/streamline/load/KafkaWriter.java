@@ -19,11 +19,30 @@ import org.apache.kafka.common.serialization.ByteArraySerializer;
 public final class KafkaWriter {
   private KafkaWriter() {}
 
+  /**
+   * Creates the topic and returns only once every partition has a leader
+   * and a full ISR. Sending earlier makes the idempotent producer's first
+   * batches fail with NOT_LEADER, then with out-of-order sequence numbers,
+   * and with unbounded retries it stalls instead of failing.
+   */
   public static void createTopic(String bootstrap, String topic, int partitions, short replication) {
     try (Admin admin = Admin.create(Map.of("bootstrap.servers", bootstrap))) {
       admin.createTopics(List.of(new NewTopic(topic, partitions, replication)
           .configs(Map.of("min.insync.replicas", replication > 1 ? "2" : "1",
               "unclean.leader.election.enable", "false")))).all().get();
+      long deadline = System.currentTimeMillis() + 60_000;
+      while (true) {
+        var desc = admin.describeTopics(List.of(topic)).allTopicNames().get().get(topic);
+        boolean ready = desc.partitions().size() == partitions && desc.partitions().stream()
+            .allMatch(p -> p.leader() != null && !p.leader().isEmpty() && p.isr().size() == replication);
+        if (ready) {
+          return;
+        }
+        if (System.currentTimeMillis() > deadline) {
+          throw new IllegalStateException("topic " + topic + " has partitions without a leader after 60 s");
+        }
+        Thread.sleep(200);
+      }
     } catch (InterruptedException | ExecutionException e) {
       throw new IllegalStateException("cannot create topic " + topic, e);
     }
