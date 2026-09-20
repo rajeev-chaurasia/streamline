@@ -1,0 +1,22 @@
+# The Iceberg catalog. One instance on the system pool: catalog failover is
+# a non-goal, and the catalog is never a fault target.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: lake
+  namespace: streamline
+spec:
+  instances: 1
+  bootstrap:
+    initdb:
+      database: lake
+      owner: lake
+  storage:
+    size: 10Gi
+    storageClass: standard-rwo
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 1Gi}
+  affinity:
+    nodeSelector:
+      streamline.dev/pool: system

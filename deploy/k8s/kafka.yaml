@@ -1,0 +1,60 @@
+# Three combined broker and controller nodes on their own on-demand pool,
+# each on its own machine, so killing or isolating one is a real loss of a
+# third of the cluster. RF 3 with min ISR 2 and no unclean election means an
+# acknowledged record survives any single fault the runs inject.
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual
+  namespace: streamline
+  labels:
+    strimzi.io/cluster: kafka
+spec:
+  replicas: 3
+  roles: [controller, broker]
+  storage:
+    type: persistent-claim
+    size: 100Gi
+    class: premium-rwo
+    deleteClaim: true
+  resources:
+    requests: {cpu: "2", memory: 8Gi}
+    limits: {memory: 8Gi}
+  jvmOptions:
+    -Xms: 4g
+    -Xmx: 4g
+  template:
+    pod:
+      tolerations:
+        - {key: streamline.dev/pool, value: kafka, effect: NoSchedule}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: streamline.dev/pool, operator: In, values: [kafka]}
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {strimzi.io/pool-name: dual}
+              topologyKey: kubernetes.io/hostname
+---
+apiVersion: kafka.strimzi.io/v1
+kind: Kafka
+metadata:
+  name: kafka
+  namespace: streamline
+spec:
+  kafka:
+    version: 4.3.2
+    listeners:
+      - {name: plain, port: 9092, type: internal, tls: false}
+    config:
+      default.replication.factor: 3
+      min.insync.replicas: 2
+      unclean.leader.election.enable: false
+      offsets.topic.replication.factor: 3
+      transaction.state.log.replication.factor: 3
+      transaction.state.log.min.isr: 2
+      auto.create.topics.enable: false
+  entityOperator: {}

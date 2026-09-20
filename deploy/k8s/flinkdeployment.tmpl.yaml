@@ -1,0 +1,70 @@
+# One stream per run, named after the run. Kubernetes HA keeps the latest
+# completed checkpoint's location outside the JobManager, so a killed
+# JobManager restores from it instead of starting over.
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: stream-${RUN}
+  namespace: streamline
+spec:
+  image: ${REGISTRY}/flink:${VERSION}
+  flinkVersion: v2_3
+  serviceAccount: streamline
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "2"
+    state.backend.type: rocksdb
+    state.backend.incremental: "true"
+    execution.checkpointing.dir: gs://${LAKE_BUCKET}/checkpoints/${RUN}
+    execution.checkpointing.savepoint-dir: gs://${LAKE_BUCKET}/savepoints/${RUN}
+    execution.checkpointing.timeout: 60s
+    execution.checkpointing.tolerable-failed-checkpoints: "2"
+    high-availability.type: kubernetes
+    high-availability.storageDir: gs://${LAKE_BUCKET}/ha/${RUN}
+    restart-strategy.type: exponential-delay
+    metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory
+    metrics.reporter.prom.port: "9249"
+  jobManager:
+    resource: {memory: 2048m, cpu: 1}
+    podTemplate:
+      spec:
+        nodeSelector: {streamline.dev/pool: flink}
+        tolerations: [{key: streamline.dev/pool, value: flink, effect: NoSchedule}]
+        containers:
+          - name: flink-main-container
+            ports: [{name: metrics, containerPort: 9249}]
+            volumeMounts: [{name: lake, mountPath: /etc/streamline}]
+        volumes: [{name: lake, secret: {secretName: lake-properties}}]
+  taskManager:
+    replicas: ${TASKMANAGERS}
+    resource: {memory: 6144m, cpu: 1.5}
+    podTemplate:
+      spec:
+        nodeSelector: {streamline.dev/pool: flink}
+        tolerations: [{key: streamline.dev/pool, value: flink, effect: NoSchedule}]
+        containers:
+          - name: flink-main-container
+            ports: [{name: metrics, containerPort: 9249}]
+  job:
+    jarURI: local:///opt/flink/usrlib/streamline.jar
+    entryClass: streamline.flink.StreamJob
+    parallelism: ${PARALLELISM}
+    upgradeMode: savepoint
+    args:
+      - "--bootstrap"
+      - "kafka-kafka-bootstrap:9092"
+      - "--topic"
+      - "${TOPIC}"
+      - "--group"
+      - "${RUN}"
+      - "--lake"
+      - "/etc/streamline/lake.properties"
+      - "--namespace"
+      - "${NAMESPACE}"
+      - "--checkpoint-dir"
+      - "gs://${LAKE_BUCKET}/checkpoints/${RUN}"
+      - "--checkpoint-ms"
+      - "${CHECKPOINT_MS}"
+      - "--watermark-ms"
+      - "${WATERMARK_MS}"
+      - "--parallelism"
+      - "${PARALLELISM}"

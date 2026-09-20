@@ -1,0 +1,30 @@
+# Builds the jars once, then the three images the GKE runs use, for
+# linux/amd64. Building here keeps image layers off the laptop's disk.
+substitutions:
+  _REGISTRY: us-central1-docker.pkg.dev/PROJECT/streamline
+  _VERSION: dev
+options:
+  machineType: E2_HIGHCPU_8
+  logging: CLOUD_LOGGING_ONLY
+  dynamicSubstitutions: true
+steps:
+  - id: jars
+    name: maven:3.9-eclipse-temurin-17
+    entrypoint: mvn
+    args: [-B, -q, package, -DskipTests]
+  - id: flink
+    name: gcr.io/cloud-builders/docker
+    waitFor: [jars]
+    args: [build, -f, deploy/images/flink.Dockerfile, -t, "${_REGISTRY}/flink:${_VERSION}", .]
+  - id: spark
+    name: gcr.io/cloud-builders/docker
+    waitFor: [jars]
+    args: [build, -f, deploy/images/spark.Dockerfile, -t, "${_REGISTRY}/spark:${_VERSION}", .]
+  - id: tools
+    name: gcr.io/cloud-builders/docker
+    waitFor: [jars]
+    args: [build, -f, deploy/images/tools.Dockerfile, -t, "${_REGISTRY}/tools:${_VERSION}", .]
+images:
+  - "${_REGISTRY}/flink:${_VERSION}"
+  - "${_REGISTRY}/spark:${_VERSION}"
+  - "${_REGISTRY}/tools:${_VERSION}"

@@ -1,0 +1,50 @@
+# The namespace every run lives in, and the one identity its pods use. The
+# service account maps to a Google account through Workload Identity, which
+# is how Flink, Spark, Trino and the harness reach the lake bucket.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: streamline
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: streamline
+  namespace: streamline
+  annotations:
+    iam.gke.io/gcp-service-account: WORKLOAD_SA
+---
+# The Spark driver creates its executors; the harness kills pods, freezes
+# processes and isolates brokers for the fault runs, and reads Flink's state.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: streamline
+  namespace: streamline
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, configmaps, persistentvolumeclaims]
+    verbs: [get, list, watch, create, delete, deletecollection, patch, update]
+  - apiGroups: [""]
+    resources: [pods/exec, pods/log]
+    verbs: [get, create]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [get, list, create, delete]
+  - apiGroups: [flink.apache.org]
+    resources: [flinkdeployments]
+    verbs: [get, list, create, delete, patch]
+  - apiGroups: [kafka.strimzi.io]
+    resources: [kafkas, kafkanodepools, kafkatopics]
+    verbs: [get, list]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get, list, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: streamline
+  namespace: streamline
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: streamline}
+subjects: [{kind: ServiceAccount, name: streamline, namespace: streamline}]

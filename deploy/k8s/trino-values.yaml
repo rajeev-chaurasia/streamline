@@ -1,0 +1,37 @@
+# One coordinator on the system pool and two workers on the compute pool,
+# reading the lake as the streamline account.
+serviceAccount:
+  create: false
+  name: streamline
+server:
+  workers: 2
+coordinator:
+  nodeSelector: {streamline.dev/pool: system}
+  resources:
+    requests: {cpu: "1", memory: 6Gi}
+    limits: {memory: 6Gi}
+  jvm:
+    maxHeapSize: 4G
+worker:
+  nodeSelector: {streamline.dev/pool: compute}
+  tolerations:
+    - {key: streamline.dev/pool, value: compute, effect: NoSchedule}
+  resources:
+    requests: {cpu: "3", memory: 12Gi}
+    limits: {memory: 12Gi}
+  jvm:
+    maxHeapSize: 9G
+catalogs:
+  lake: |
+    connector.name=iceberg
+    iceberg.catalog.type=jdbc
+    iceberg.jdbc-catalog.catalog-name=lake
+    iceberg.jdbc-catalog.driver-class=org.postgresql.Driver
+    iceberg.jdbc-catalog.connection-url=jdbc:postgresql://lake-rw.streamline:5432/lake
+    iceberg.jdbc-catalog.connection-user=${ENV:LAKE_USER}
+    iceberg.jdbc-catalog.connection-password=${ENV:LAKE_PASSWORD}
+    iceberg.jdbc-catalog.default-warehouse-dir=gs://LAKE_BUCKET/warehouse
+    fs.native-gcs.enabled=true
+envFrom:
+  - secretRef:
+      name: lake-trino

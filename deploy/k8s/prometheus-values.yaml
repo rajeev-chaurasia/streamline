@@ -1,0 +1,23 @@
+# Monitoring is part of the system under test: it gets memory with headroom
+# for replaying its write-ahead log after a restart, a short retention, and
+# only the series the runs look at. Per-task and per-operator Flink series
+# multiply with every run and are dropped at scrape.
+alertmanager: {enabled: false}
+grafana: {enabled: false}
+kubeStateMetrics: {enabled: true}
+nodeExporter: {enabled: false}
+prometheus:
+  prometheusSpec:
+    retention: 12h
+    nodeSelector: {streamline.dev/pool: system}
+    resources:
+      requests: {cpu: 500m, memory: 3Gi}
+      limits: {memory: 4Gi}
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+kubelet:
+  serviceMonitor:
+    cAdvisorMetricRelabelings:
+      - sourceLabels: [namespace]
+        regex: streamline
+        action: drop
