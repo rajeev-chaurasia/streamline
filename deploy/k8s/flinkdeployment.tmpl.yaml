@@ -18,7 +18,7 @@ spec:
     execution.checkpointing.savepoint-dir: gs://${LAKE_BUCKET}/savepoints/${RUN}
     execution.checkpointing.timeout: 60s
     execution.checkpointing.tolerable-failed-checkpoints: "2"
-    high-availability.type: kubernetes
+    high-availability.type: ${HA_TYPE}
     high-availability.storageDir: gs://${LAKE_BUCKET}/ha/${RUN}
     restart-strategy.type: exponential-delay
     metrics.reporter.prom.factory.class: org.apache.flink.metrics.prometheus.PrometheusReporterFactory

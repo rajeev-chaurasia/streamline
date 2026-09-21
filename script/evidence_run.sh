@@ -65,73 +65,13 @@ K=(kubectl -n streamline)
 
 script/preflight.sh "$TOPIC" "$ICEBERG_NS"
 
-# Starts a pod that runs one command, records its exit status, and waits to
-# have its /out copied. Arguments go into the pod spec as a JSON list, so no
-# shell ever splits them again.
-start_pod() {
-  local name=$1 image=$2 pool=$3; shift 3
-  local args
-  args=$(printf '%s\n' "$@" | python3 -c 'import json,sys; print(json.dumps([l.rstrip("\n") for l in sys.stdin]))')
-  "${K[@]}" apply -f - >/dev/null <<YAML
-apiVersion: v1
-kind: Pod
-metadata: {name: $name, namespace: streamline, labels: {app: streamline-run, run: $RUN}}
-spec:
-  serviceAccountName: streamline
-  restartPolicy: Never
-  nodeSelector: {streamline.dev/pool: $pool}
-  tolerations: [{key: streamline.dev/pool, value: $pool, effect: NoSchedule}]
-  containers:
-    - name: main
-      image: $image
-      command: [/bin/sh, -c, 'mkdir -p /out && "\$@" > /out/stdout.log 2>&1; echo \$? > /out/exit; sleep 7200', run]
-      args: $args
-      env:
-        - name: POD_IP
-          valueFrom: {fieldRef: {fieldPath: status.podIP}}
-      volumeMounts:
-        - {name: lake, mountPath: /etc/streamline}
-        - {name: executor-template, mountPath: /etc/spark-templates}
-        - {name: offsets, mountPath: /etc/offsets}
-        - {name: expected, mountPath: /etc/expected}
-  volumes:
-    - {name: lake, secret: {secretName: lake-properties}}
-    - name: executor-template
-      configMap: {name: spark-executor-template, optional: true}
-    - name: offsets
-      configMap: {name: offsets-$RUN, optional: true}
-    - name: expected
-      configMap: {name: expected-$RUN, optional: true}
-YAML
-}
-
-# Waits for a pod's command to finish, copies its /out, and deletes it.
-collect_pod() {
-  local name=$1 dest=$2
-  until "${K[@]}" exec "$name" -- test -f /out/exit 2>/dev/null; do sleep 10; done
-  mkdir -p "$dest"
-  "${K[@]}" cp "$name:/out" "$dest" >/dev/null
-  "${K[@]}" delete pod "$name" --wait=false >/dev/null
-  [ "$(cat "$dest/exit")" = 0 ] || { echo "$name failed; see $dest/stdout.log" >&2; tail -20 "$dest/stdout.log" >&2; return 1; }
-}
-
-spark_submit=(/opt/spark/bin/spark-submit --master k8s://https://kubernetes.default.svc --deploy-mode client
-  --conf spark.kubernetes.namespace=streamline
-  --conf "spark.kubernetes.container.image=$REGISTRY/spark:$VERSION"
-  --conf spark.kubernetes.authenticate.executor.serviceAccountName=streamline
-  --conf spark.kubernetes.executor.podTemplateFile=/etc/spark-templates/executor.yaml
-  --conf spark.executor.instances=3 --conf spark.executor.cores=3 --conf spark.executor.memory=10g
-  --conf spark.driver.memory=4g --conf 'spark.driver.host=$(POD_IP)')
-"${K[@]}" create configmap spark-executor-template --dry-run=client -o yaml --from-literal=executor.yaml="
-spec:
-  nodeSelector: {streamline.dev/pool: compute}
-  tolerations: [{key: streamline.dev/pool, value: compute, effect: NoSchedule}]
-" | "${K[@]}" apply -f - >/dev/null
+# shellcheck source=script/run_lib.sh
+source script/run_lib.sh
+setup_spark
 
 echo "starting stream $RUN"
-export RUN REGISTRY VERSION LAKE_BUCKET=$BUCKET TOPIC NAMESPACE=$ICEBERG_NS CHECKPOINT_MS WATERMARK_MS PARALLELISM TASKMANAGERS
-python3 script/render.py < deploy/k8s/flinkdeployment.tmpl.yaml | tee "$WORK/flinkdeployment.yaml" | "${K[@]}" apply -f - >/dev/null
-until [ "$("${K[@]}" get flinkdeployment "stream-$RUN" -o jsonpath='{.status.jobStatus.state}')" = RUNNING ]; do sleep 10; done
+HA_TYPE=kubernetes
+start_stream "$WORK"
 
 drive=(java -cp /opt/streamline/load.jar streamline.load.Drive --bootstrap kafka-kafka-bootstrap:9092
   --topic "$TOPIC" --group "$RUN" --records "$RECORDS" --rate "$RATE" --partitions "$PARTITIONS" --replication 3

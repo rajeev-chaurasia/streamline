@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.flink.configuration.Configuration;
 import org.apache.flink.core.execution.JobClient;
 import org.apache.flink.runtime.minicluster.MiniCluster;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 import org.testcontainers.kafka.KafkaContainer;
 import streamline.core.Rules;
+import streamline.harness.Landing;
 import streamline.lake.Lake;
 import streamline.lake.TableReader;
 import streamline.lake.Tables;
@@ -109,6 +112,7 @@ class StreamJobTest {
   void survivesTaskManagerKillsWithoutLosingOrRepeatingAWindow() throws Exception {
     KafkaWriter.createTopic(KAFKA.getBootstrapServers(), "killed", 4, (short) 1);
     Expectation exp = KafkaWriter.fill(KAFKA.getBootstrapServers(), "killed", CFG, 600_000, 1_700_000_000_000L, 400);
+    long injectedAt = System.currentTimeMillis();
     JobClient job = submit(settings("killed", Rules.LATENESS_MS));
     try (JdbcCatalog c = Lake.catalog(lake)) {
       Table events = c.loadTable(Tables.id("killed", Tables.EVENTS));
@@ -133,6 +137,24 @@ class StreamJobTest {
     }
     assertTrue(maxAttempt >= 2, "tasks restarted " + maxAttempt + " times; the kills did not land");
     assertTablesMatch("killed", exp);
+
+    // The landing check reads Flink's own REST answers: both kills appear as
+    // failures after the injection time, and none appear after the run.
+    String base = cluster.getRestAddress().get() + "/jobs/" + job.getJobID();
+    JsonNode exceptions = rest(base + "/exceptions?maxExceptions=50");
+    JsonNode checkpoints = rest(base + "/checkpoints");
+    Map<String, Object> landed = Landing.flink(exceptions, checkpoints, injectedAt);
+    assertTrue(((Number) landed.get("restarts_after_injection")).longValue() >= 2, landed.toString());
+    Map<String, Object> after = Landing.flink(exceptions, checkpoints, System.currentTimeMillis());
+    assertEquals(0L, after.get("restarts_after_injection"), after.toString());
+  }
+
+  private static JsonNode rest(String url) throws Exception {
+    var response = java.net.http.HttpClient.newHttpClient().send(
+        java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).build(),
+        java.net.http.HttpResponse.BodyHandlers.ofString());
+    assertEquals(200, response.statusCode(), url);
+    return new ObjectMapper().readTree(response.body());
   }
 
   private static int snapshots(Table t) {

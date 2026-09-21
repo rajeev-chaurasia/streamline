@@ -32,7 +32,7 @@ PROOF = {
     "flink-taskmanager-kill": [("restarts_after_injection", 1)],
     "flink-jobmanager-kill": [("restarts_after_injection", 1)],
     "taskmanager-kill-in-checkpoint": [("restarts_after_injection", 1), ("failed_checkpoints_after_injection", 1)],
-    "taskmanager-freeze": [("restarts_after_injection", 1), ("failed_checkpoints_after_injection", 1)],
+    "checkpoint-storage-cutoff": [("restarts_after_injection", 1), ("failed_checkpoints_after_injection", 1)],
     "kafka-broker-kill": [("leader_or_isr_changes", 1)],
     "kafka-broker-isolation": [("leader_or_isr_changes", 1)],
     "kraft-controller-kill": [("controller_changes", 1)],

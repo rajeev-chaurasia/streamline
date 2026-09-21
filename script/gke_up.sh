@@ -45,8 +45,11 @@ helm repo update >/dev/null
 
 sed "s|WORKLOAD_SA|$WORKLOAD_SA|" deploy/k8s/base.yaml | kubectl apply -f - >/dev/null
 system=(--set nodeSelector.streamline\\.dev/pool=system)
+# Strimzi's generated NetworkPolicies are allow rules, and allow rules add
+# up: they would let traffic past the policy that isolates a broker in the
+# Kafka fault runs.
 helm upgrade --install strimzi strimzi/strimzi-kafka-operator -n strimzi --create-namespace --version 1.3.1 \
-  --set watchNamespaces='{streamline}' "${system[@]}" --wait
+  --set watchNamespaces='{streamline}' --set generateNetworkPolicy=false "${system[@]}" --wait
 # No admission webhook, so the operator does not need cert-manager.
 helm upgrade --install flink-operator flink-operator/flink-kubernetes-operator -n flink-operator --create-namespace \
   --version 1.16.1 --set webhook.create=false --set watchNamespaces='{streamline}' "${system[@]}" --wait

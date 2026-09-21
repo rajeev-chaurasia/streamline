@@ -3,6 +3,8 @@ package streamline.spark;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.kafka.KafkaContainer;
 import streamline.core.Aggregate;
 import streamline.core.WindowKey;
+import streamline.harness.Landing;
 import streamline.lake.Lake;
 import streamline.lake.TableReader;
 import streamline.lake.Tables;
@@ -87,7 +90,7 @@ class ReplayTest {
    * the files of successful attempts may reach the commit.
    */
   @Test
-  void executorFailuresInReadAndWriteStagesLeaveExactResults() {
+  void executorFailuresInReadAndWriteStagesLeaveExactResults() throws Exception {
     try (var c = Lake.catalog(lake)) {
       Tables.ensure(c, "faulty");
     }
@@ -118,6 +121,19 @@ class ReplayTest {
       Thread.onSpinWait();
     }
     assertTrue(failedTasks.get() >= 2, failedTasks.get() + " tasks failed; the injected failures did not land");
+
+    // The landing check reads the same failures from Spark's REST API.
+    String base = spark.sparkContext().uiWebUrl().get() + "/api/v1/applications/" + spark.sparkContext().applicationId();
+    Map<String, Object> landed = Landing.spark(rest(base + "/allexecutors"), rest(base + "/stages"), 0);
+    assertTrue(((Number) landed.get("failed_tasks")).longValue() >= 2, landed.toString());
+  }
+
+  private static JsonNode rest(String url) throws Exception {
+    var response = java.net.http.HttpClient.newHttpClient().send(
+        java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).build(),
+        java.net.http.HttpResponse.BodyHandlers.ofString());
+    assertEquals(200, response.statusCode(), url);
+    return new ObjectMapper().readTree(response.body());
   }
 
   private static void failFirstAttemptOf(int partition, int target) {

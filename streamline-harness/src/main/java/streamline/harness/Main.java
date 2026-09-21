@@ -23,7 +23,7 @@ public final class Main {
 
   public static void main(String[] argv) throws Exception {
     if (argv.length == 0) {
-      throw new IllegalArgumentException("usage: validate|reconcile|evolve|pruning|visibility|export ...");
+      throw new IllegalArgumentException("usage: validate|reconcile|evolve|pruning|visibility|export|partitions|inject ...");
     }
     String[] rest = Arrays.copyOfRange(argv, 1, argv.length);
     int status = switch (argv[0]) {
@@ -33,6 +33,8 @@ public final class Main {
       case "pruning" -> pruning(rest);
       case "visibility" -> visibility(rest);
       case "export" -> export(rest);
+      case "partitions" -> partitions(rest);
+      case "inject" -> inject(rest);
       default -> throw new IllegalArgumentException("unknown command " + argv[0]);
     };
     System.exit(status);
@@ -88,6 +90,39 @@ public final class Main {
     try (Trino t = new Trino(a.get("trino"))) {
       Export.run(t, a.get("namespace"), Path.of(a.get("out")));
     }
+    return 0;
+  }
+
+  /** Live rows per partition of every table, as the recovery evidence records them. */
+  static int partitions(String[] argv) throws Exception {
+    Args a = Args.parse(argv, Set.of("trino", "namespace", "out"));
+    String ns = "lake." + a.get("namespace");
+    try (Trino t = new Trino(a.get("trino"))) {
+      StringBuilder b = new StringBuilder("table,hour,bucket,rows\n");
+      for (var r : t.rows("SELECT " + Validation.millis("event_time") + " / 3600000 h, "
+          + "CAST(regexp_extract(\"$partition\", 'source_id_bucket=(\\d+)', 1) AS integer) b, count(*) n FROM "
+          + ns + ".events GROUP BY 1, 2 ORDER BY 1, 2")) {
+        b.append("events,").append(r.get("h")).append(',').append(r.get("b")).append(',').append(r.get("n")).append('\n');
+      }
+      for (String table : new String[] {"agg_stream", "agg_batch"}) {
+        for (var r : t.rows("SELECT " + Validation.millis("window_start") + " / 3600000 h, count(*) n FROM " + ns + "."
+            + table + " GROUP BY 1 ORDER BY 1")) {
+          b.append(table).append(',').append(r.get("h")).append(",,").append(r.get("n")).append('\n');
+        }
+      }
+      java.nio.file.Files.writeString(Path.of(a.get("out")), b.toString());
+    }
+    return 0;
+  }
+
+  /** One fault; exits 0 whether or not it landed, which the output records. */
+  static int inject(String[] argv) throws Exception {
+    Args a = Args.parse(argv, Set.of("kind", "run", "topic", "bootstrap", "flink-rest", "spark-ui", "delay-ms", "out"));
+    Chaos.Target t = new Chaos.Target(a.get("run"), a.get("topic"), a.get("bootstrap"),
+        a.get("flink-rest", ""), a.get("spark-ui", ""));
+    Map<String, Object> r = Chaos.inject(a.get("kind"), t, a.getLong("delay-ms"));
+    JSON.writeValue(Path.of(a.get("out")).toFile(), r);
+    System.out.println(r);
     return 0;
   }
 
