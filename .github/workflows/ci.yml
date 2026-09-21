@@ -35,7 +35,8 @@ jobs:
         run: python3 -m unittest discover -s script -p 'test_*.py'
       - name: Recompute every published number from the raw files and check the manifests
         run: |
-          dirs=$(find evidence -mindepth 1 -maxdepth 1 -type d 2>/dev/null)
+          # No evidence directory yet is not a failure; an unreadable one is.
+          dirs=$( [ ! -d evidence ] || find evidence -mindepth 1 -maxdepth 1 -type d)
           [ -z "$dirs" ] || python3 script/validate_evidence.py check $dirs
       - name: Fail if the README quotes a number the evidence does not say
         run: python3 script/readme_numbers.py --check
