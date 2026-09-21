@@ -56,13 +56,17 @@ public final class Replay {
   private Replay() {}
 
   public static void main(String[] argv) {
-    Args a = Args.parse(argv, Set.of("bootstrap", "topic", "offsets", "lake", "namespace", "report"));
+    Args a = Args.parse(argv, Set.of("bootstrap", "topic", "offsets", "lake", "namespace", "report", "dedup"));
+    String dedup = a.get("dedup", "on");
+    if (!dedup.equals("on") && !dedup.equals("off")) {
+      throw new IllegalArgumentException("--dedup is on or off");
+    }
     Map<String, String> lake = Lake.load(Path.of(a.get("lake")));
     String ns = a.get("namespace");
     OffsetRange range = OffsetRange.read(a.get("topic"), Path.of(a.get("offsets")));
     Path report = Path.of(a.get("report"));
     SparkSession spark = session(SparkSession.builder().appName("streamline-replay-" + ns), lake);
-    Counts c = run(spark, a.get("bootstrap"), range, lake, ns);
+    Counts c = run(spark, a.get("bootstrap"), range, lake, ns, dedup.equals("on"));
     try {
       Files.writeString(report, c.json());
     } catch (IOException e) {
@@ -85,10 +89,20 @@ public final class Replay {
   }
 
   public static Counts run(SparkSession spark, String bootstrap, OffsetRange range, Map<String, String> lake, String ns) {
+    return run(spark, bootstrap, range, lake, ns, true);
+  }
+
+  /**
+   * {@code dedup} exists for one negative control: a replay that skips the
+   * shared dedup rule must disagree with the stream, or the parity check
+   * proves nothing.
+   */
+  public static Counts run(SparkSession spark, String bootstrap, OffsetRange range, Map<String, String> lake, String ns,
+      boolean dedup) {
     try (var c = Lake.catalog(lake)) {
       Tables.ensure(c, ns);
     }
-    Result r = compute(spark, read(spark, bootstrap, range));
+    Result r = compute(spark, read(spark, bootstrap, range), dedup);
     write(spark, ns, Tables.AGG_BATCH, r.windows());
     if (r.counts().records() != range.records()) {
       throw new IllegalStateException("read " + r.counts().records() + " records from a range of " + range.records());
@@ -108,16 +122,20 @@ public final class Replay {
   }
 
   public static Result compute(SparkSession spark, JavaRDD<byte[]> values) {
+    return compute(spark, values, true);
+  }
+
+  public static Result compute(SparkSession spark, JavaRDD<byte[]> values, boolean dedup) {
     // Counts come from actions, never accumulators in transformations,
     // which a retried executor task would apply twice.
     JavaRDD<Event> parsed = values.map(Replay::decodeOrNull).persist(StorageLevel.MEMORY_AND_DISK());
     Map<Integer, Long> kinds = parsed.map(e -> e == null ? 0 : e.isTick() ? 1 : 2).countByValue();
     long total = kinds.values().stream().mapToLong(Long::longValue).sum();
     // Copies of an id carry identical bytes, so which copy survives does not matter.
-    JavaRDD<Event> unique = parsed.filter(e -> e != null && !e.isTick())
-        .mapToPair(e -> new Tuple2<>(Rules.dedupKey(e), e))
-        .reduceByKey((x, y) -> x)
-        .values()
+    JavaRDD<Event> events = parsed.filter(e -> e != null && !e.isTick());
+    JavaRDD<Event> unique = (dedup
+        ? events.mapToPair(e -> new Tuple2<>(Rules.dedupKey(e), e)).reduceByKey((x, y) -> x).values()
+        : events)
         .persist(StorageLevel.MEMORY_AND_DISK());
     long uniqueCount = unique.count();
     long late = unique.filter(Rules::isLate).count();

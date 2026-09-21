@@ -23,7 +23,7 @@ public final class Main {
 
   public static void main(String[] argv) throws Exception {
     if (argv.length == 0) {
-      throw new IllegalArgumentException("usage: validate|reconcile|evolve|pruning|visibility ...");
+      throw new IllegalArgumentException("usage: validate|reconcile|evolve|pruning|visibility|export ...");
     }
     String[] rest = Arrays.copyOfRange(argv, 1, argv.length);
     int status = switch (argv[0]) {
@@ -32,6 +32,7 @@ public final class Main {
       case "evolve" -> evolve(rest);
       case "pruning" -> pruning(rest);
       case "visibility" -> visibility(rest);
+      case "export" -> export(rest);
       default -> throw new IllegalArgumentException("unknown command " + argv[0]);
     };
     System.exit(status);
@@ -78,6 +79,14 @@ public final class Main {
     try (var c = Lake.catalog(Lake.load(Path.of(a.get("lake"))))) {
       long rows = Visibility.extract(c.loadTable(Tables.id(a.get("namespace"), Tables.EVENTS)), Path.of(a.get("out")));
       System.out.println("visibility rows: " + rows);
+    }
+    return 0;
+  }
+
+  static int export(String[] argv) throws Exception {
+    Args a = Args.parse(argv, Set.of("trino", "namespace", "out"));
+    try (Trino t = new Trino(a.get("trino"))) {
+      Export.run(t, a.get("namespace"), Path.of(a.get("out")));
     }
     return 0;
   }

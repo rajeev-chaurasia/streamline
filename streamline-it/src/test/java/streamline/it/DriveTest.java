@@ -56,7 +56,7 @@ class DriveTest {
         assertTrue(flink.isAlive(), "the stream did not start; see flink.log");
         Drive.run(bootstrap, "drive", new Generator.Config(31, 4, 0.01, 0.002, 20_000, Long.MAX_VALUE), 16_000, 2_000,
             new Probe(c.loadTable(Tables.id("drive", Tables.EVENTS))),
-            new Drive.LagSampler(bootstrap, "drive", "drive"), out, 120);
+            new Drive.LagSampler(bootstrap, "drive", "drive", Long.MAX_VALUE, 60), out, 120);
       } finally {
         flink.destroy();
         flink.waitFor();
@@ -112,6 +112,35 @@ class DriveTest {
         String[] f = line.split(",", -1);
         assertTrue(Long.parseLong(f[2]) >= committedAt.get(f[3]), line);
       }
+    }
+  }
+
+  /** With no stream consuming, lag only grows; the tripwire must stop the run early and say so. */
+  @Test
+  void tripwireStopsARunThatCannotKeepUp() throws Exception {
+    try (KafkaContainer kafka = new KafkaContainer("apache/kafka:4.1.0")) {
+      kafka.start();
+      String bootstrap = kafka.getBootstrapServers();
+      KafkaWriter.createTopic(bootstrap, "nobody", 2, (short) 1);
+      Path lakeFile = dir.resolve("lake.properties");
+      Files.writeString(lakeFile, "uri=jdbc:sqlite:" + dir.resolve("catalog.db") + "\n"
+          + "warehouse=" + dir.resolve("warehouse").toUri() + "\n");
+      Path out = dir.resolve("tripped");
+      try (JdbcCatalog c = Lake.catalog(Lake.load(lakeFile))) {
+        Tables.ensure(c, "nobody");
+        IllegalStateException e = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+            () -> Drive.run(bootstrap, "nobody", new Generator.Config(3, 2, 0, 0, 20_000, Long.MAX_VALUE), 200_000,
+                1_000, new Probe(c.loadTable(Tables.id("nobody", Tables.EVENTS))),
+                new Drive.LagSampler(bootstrap, "nobody", "nobody", 100, 3), out, 30));
+        assertTrue(e.getMessage().startsWith("tripwire"), e.getMessage());
+      }
+      assertTrue(Files.exists(out.resolve("tripwire.txt")));
+      long sent = 0;
+      List<String> seconds = Files.readAllLines(out.resolve("producer_seconds.csv"));
+      for (String line : seconds.subList(1, seconds.size())) {
+        sent += Long.parseLong(line.split(",")[1]);
+      }
+      assertTrue(sent < 30_000, "sending must stop within seconds, not run for 200 s: " + sent);
     }
   }
 }

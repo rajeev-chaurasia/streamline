@@ -125,4 +125,12 @@ class ReplayTest {
       throw new IllegalStateException("injected executor failure");
     }
   }
+
+  /** The negative control's switch: without the shared dedup rule the replay must disagree. */
+  @Test
+  void withoutDedupTheReplayDisagrees() {
+    Replay.Counts c = Replay.run(spark, KAFKA.getBootstrapServers(), range, lake, "nodedup", false);
+    assertEquals(0, c.duplicates());
+    assertTrue(!exp.windows().equals(table("nodedup")), "a replay that keeps resends cannot match");
+  }
 }

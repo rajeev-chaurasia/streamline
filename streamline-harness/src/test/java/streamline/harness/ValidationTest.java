@@ -98,6 +98,15 @@ class ValidationTest {
       assertEquals((long) exp.windows().size(), r.get("expected_windows"));
       assertEquals((long) exp.partitions().size(), r.get("expected_partitions"));
       assertEquals(exp.late(), r.get("events_late_rows"));
+
+      // The export writes the tables in the generator's format, row for row.
+      Export.run(t, "clean", dir);
+      String expected = java.nio.file.Files.readString(dir.resolve("expected_aggs.csv"));
+      for (String f : new String[] {"stream_aggs.csv.gz", "batch_aggs.csv.gz", "sql_aggs.csv.gz"}) {
+        try (var in = new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(dir.resolve(f)))) {
+          assertEquals(expected, new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), f);
+        }
+      }
     }
   }
 
