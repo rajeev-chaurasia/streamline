@@ -77,7 +77,10 @@ public final class KafkaWriter {
   /**
    * Idempotent, acks from every in-sync replica, and retries for as long as
    * any injected fault lasts, so a send never fails during a fault and the
-   * generator's expectation stays ground truth.
+   * generator's expectation stays ground truth. One request in flight: with
+   * more, a first batch refused while leadership settles left the batches
+   * behind it retrying out-of-order sequence errors forever. At about a
+   * thousand records a second per producer, one in flight costs nothing.
    */
   public static KafkaProducer<byte[], byte[]> producer(String bootstrap) {
     return new KafkaProducer<>(Map.of(
@@ -86,6 +89,7 @@ public final class KafkaWriter {
         ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true,
         ProducerConfig.DELIVERY_TIMEOUT_MS_CONFIG, 600_000,
         ProducerConfig.LINGER_MS_CONFIG, 5,
+        ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 1,
         ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class,
         ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class));
   }
