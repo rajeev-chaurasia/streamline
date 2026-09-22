@@ -5,6 +5,9 @@
 # so the plan is read before anything is created.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# A kubeconfig of its own: other projects on this machine switch the
+# shared current context, which once sent an install to a local cluster.
+export KUBECONFIG=$PWD/var/kubeconfig
 PROJECT=${PROJECT:?set PROJECT}
 VERSION=${VERSION:-$(git rev-parse --short HEAD)}
 TF=(terraform -chdir=deploy/terraform)
@@ -27,6 +30,7 @@ fi
 REGISTRY=$("${TF[@]}" output -raw registry)
 BUCKET=$("${TF[@]}" output -raw lake_bucket)
 WORKLOAD_SA=$("${TF[@]}" output -raw workload_service_account)
+mkdir -p var
 eval "$("${TF[@]}" output -raw get_credentials)"
 
 if ! gcloud artifacts docker images describe "$REGISTRY/tools:$VERSION" >/dev/null 2>&1; then

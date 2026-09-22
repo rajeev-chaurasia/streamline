@@ -11,6 +11,9 @@
 # var/runs/ and never into evidence/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# A kubeconfig of its own: other projects on this machine switch the
+# shared current context, which once sent an install to a local cluster.
+export KUBECONFIG=$PWD/var/kubeconfig
 
 NAME="" RECORDS="" RATE="" SMOKE=0
 CHECKPOINT_MS=2000 WATERMARK_MS=30000 PARALLELISM=4 TASKMANAGERS=2 PARTITIONS=24

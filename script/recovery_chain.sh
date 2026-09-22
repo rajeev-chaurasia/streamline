@@ -10,6 +10,9 @@
 #   script/recovery_chain.sh --name x --plan full --print-plan
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# A kubeconfig of its own: other projects on this machine switch the
+# shared current context, which once sent an install to a local cluster.
+export KUBECONFIG=$PWD/var/kubeconfig
 
 NAME="" PLAN="" SMOKE=0 PRINT=0 SEED=7 RECONCILE=on FLINK_HA=on
 while [ $# -gt 0 ]; do

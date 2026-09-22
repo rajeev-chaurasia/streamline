@@ -6,6 +6,9 @@
 #   script/preflight.sh --after           after a run
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# A kubeconfig of its own: other projects on this machine switch the
+# shared current context, which once sent an install to a local cluster.
+export KUBECONFIG=$PWD/var/kubeconfig
 NS=streamline
 STATE=var/preflight
 mkdir -p "$STATE"
