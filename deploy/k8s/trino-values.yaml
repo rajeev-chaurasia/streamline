@@ -31,7 +31,9 @@ catalogs:
     iceberg.jdbc-catalog.connection-user=${ENV:LAKE_USER}
     iceberg.jdbc-catalog.connection-password=${ENV:LAKE_PASSWORD}
     iceberg.jdbc-catalog.default-warehouse-dir=gs://LAKE_BUCKET/warehouse
-    fs.native-gcs.enabled=true
+    fs.gcs.enabled=true
+    # Workload Identity supplies credentials; without this Trino asks for a key file.
+    gcs.auth-type=APPLICATION_DEFAULT
 envFrom:
   - secretRef:
       name: lake-trino
