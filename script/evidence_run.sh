@@ -77,7 +77,7 @@ drive=(java -cp /opt/streamline/load.jar streamline.load.Drive --bootstrap kafka
   --topic "$TOPIC" --group "$RUN" --records "$RECORDS" --rate "$RATE" --partitions "$PARTITIONS" --replication 3
   --seed "$SEED" --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --out /out
   --tripwire-lag "$TRIPWIRE_LAG")
-start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system "${drive[@]}"
+start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system 1500m 4Gi "${drive[@]}"
 echo "driving $RECORDS records at $RATE/s"
 
 # Compaction runs beside the stream on a timer, as it would in service.
@@ -87,7 +87,7 @@ while ! "${K[@]}" exec "drive-$RUN" -- test -f /out/exit 2>/dev/null; do
   sleep 15
   if [ "$COMPACT_EVERY_S" -gt 0 ] && [ $(( $(date +%s) - last_compaction )) -ge "$COMPACT_EVERY_S" ]; then
     n=$((n + 1))
-    start_pod "compact-$RUN-$n" "$REGISTRY/spark:$VERSION" compute "${spark_submit[@]}" --class streamline.spark.Compact \
+    start_pod "compact-$RUN-$n" "$REGISTRY/spark:$VERSION" compute 1 5Gi "${spark_submit[@]}" --class streamline.spark.Compact \
       /opt/streamline/streamline-spark.jar --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --out /out/compaction.txt
     last_compaction=$(date +%s)
   fi
@@ -101,7 +101,7 @@ replay=("${spark_submit[@]}" --class streamline.spark.Replay /opt/streamline/str
   --bootstrap kafka-kafka-bootstrap:9092 --topic "$TOPIC" --offsets /etc/offsets/offsets.csv
   --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --report /out/replay.json)
 [ "$SPARK_DEDUP" = on ] || replay+=(--dedup off)
-start_pod "replay-$RUN" "$REGISTRY/spark:$VERSION" compute "${replay[@]}"
+start_pod "replay-$RUN" "$REGISTRY/spark:$VERSION" compute 1 5Gi "${replay[@]}"
 collect_pod "replay-$RUN" "$WORK/replay"
 
 harness=(sh -c "set -e
@@ -112,7 +112,7 @@ harness=(sh -c "set -e
   \$H validate --trino jdbc:trino://trino:8080/lake --namespace $ICEBERG_NS --expected /out --out /out/validation.json || true")
 "${K[@]}" create configmap "expected-$RUN" --from-file="$WORK/drive/expected_aggs.csv" \
   --from-file="$WORK/drive/expected_partitions.csv" >/dev/null
-start_pod "harness-$RUN" "$REGISTRY/tools:$VERSION" system "${harness[@]}"
+start_pod "harness-$RUN" "$REGISTRY/tools:$VERSION" system 1 4Gi "${harness[@]}"
 collect_pod "harness-$RUN" "$WORK/harness"
 
 mkdir -p "$OUT"

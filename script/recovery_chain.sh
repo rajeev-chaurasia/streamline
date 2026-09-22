@@ -99,7 +99,7 @@ attempt() {
 
   script/preflight.sh "$TOPIC" "$ICEBERG_NS" > "$work/preflight.txt"
   start_stream "$work"
-  start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system java -cp /opt/streamline/load.jar streamline.load.Drive \
+  start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system 1500m 4Gi java -cp /opt/streamline/load.jar streamline.load.Drive \
     --bootstrap kafka-kafka-bootstrap:9092 --topic "$TOPIC" --group "$RUN" --records "$records" --rate "$RATE" \
     --partitions "$PARTITIONS" --replication 3 --seed "$((SEED + index))" --lake /etc/streamline/lake.properties \
     --namespace "$ICEBERG_NS" --out /out --drain-timeout-s 900
@@ -108,20 +108,20 @@ attempt() {
     --topic "$TOPIC" --bootstrap kafka-kafka-bootstrap:9092 --flink-rest "http://stream-$RUN-rest:8081"
     --delay-ms "$delay" --out /out/injection.json)
   if [ "$kind" != spark-executor-kill ]; then
-    start_pod "inject-$RUN" "$REGISTRY/tools:$VERSION" system "${inject[@]}"
+    start_pod "inject-$RUN" "$REGISTRY/tools:$VERSION" system 250m 512Mi "${inject[@]}"
   fi
   collect_pod "drive-$RUN" "$work/drive"
   "${K[@]}" create configmap "offsets-$RUN" --from-file=offsets.csv="$work/drive/offsets.csv" >/dev/null
   "${K[@]}" create configmap "expected-$RUN" --from-file="$work/drive/expected_aggs.csv" \
     --from-file="$work/drive/expected_partitions.csv" >/dev/null
 
-  start_pod "replay-$RUN" "$REGISTRY/spark:$VERSION" compute "${spark_submit[@]}" --class streamline.spark.Replay \
+  start_pod "replay-$RUN" "$REGISTRY/spark:$VERSION" compute 1 5Gi "${spark_submit[@]}" --class streamline.spark.Replay \
     /opt/streamline/streamline-spark.jar --bootstrap kafka-kafka-bootstrap:9092 --topic "$TOPIC" \
     --offsets /etc/offsets/offsets.csv --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --report /out/replay.json
   if [ "$kind" = spark-executor-kill ]; then
     until ip=$("${K[@]}" get pod "replay-$RUN" -o jsonpath='{.status.podIP}') && [ -n "$ip" ]; do sleep 2; done
     inject+=(--spark-ui "http://$ip:4040")
-    start_pod "inject-$RUN" "$REGISTRY/tools:$VERSION" system "${inject[@]}"
+    start_pod "inject-$RUN" "$REGISTRY/tools:$VERSION" system 250m 512Mi "${inject[@]}"
   fi
   collect_pod "replay-$RUN" "$work/replay"
   local replay_done; replay_done=$(($(date +%s) * 1000))
@@ -143,7 +143,7 @@ attempt() {
     --out /out/repair-plan.json --report)
   local rounds=2
   [ "$RECONCILE" = on ] || rounds=0
-  start_pod "reconcile-$RUN" "$REGISTRY/spark:$VERSION" compute sh -c '
+  start_pod "reconcile-$RUN" "$REGISTRY/spark:$VERSION" compute 4 14Gi sh -c '
     set -e
     H="java -cp /opt/streamline/harness.jar streamline.harness.Main"
     cp /etc/expected/* /out/

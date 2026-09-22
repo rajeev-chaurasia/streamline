@@ -4,8 +4,13 @@
 # Starts a pod that runs one command, records its exit status, and waits to
 # have its /out copied. Arguments go into the pod spec as a JSON list, so no
 # shell ever splits them again.
+#   start_pod NAME IMAGE POOL CPU MEMORY COMMAND...
+# Without requests a run pod is the first to lose CPU and the first evicted
+# on a busy node, so a slow load generator could fail a run on its own. No
+# limits: a memory limit would also shrink the JVM's default heap.
 start_pod() {
-  local name=$1 image=$2 pool=$3; shift 3
+  local name=$1 image=$2 pool=$3 cpu=$4 memory=$5; shift 5
+  [[ $cpu =~ ^[0-9]+m?$ && $memory =~ ^[0-9]+(Mi|Gi)$ ]] || { echo "start_pod $name: bad requests $cpu $memory" >&2; return 2; }
   local args
   args=$(printf '%s\n' "$@" | python3 -c 'import json,sys; print(json.dumps([l.rstrip("\n") for l in sys.stdin]))')
   "${K[@]}" apply -f - >/dev/null <<YAML
@@ -22,6 +27,7 @@ spec:
       image: $image
       command: [/bin/sh, -c, 'mkdir -p /out && "\$@" > /out/stdout.log 2>&1; echo \$? > /out/exit; sleep 7200', run]
       args: $args
+      resources: {requests: {cpu: "$cpu", memory: $memory}}
       env:
         - name: POD_IP
           valueFrom: {fieldRef: {fieldPath: status.podIP}}
