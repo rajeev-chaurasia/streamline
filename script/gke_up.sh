@@ -74,6 +74,31 @@ io-impl=org.apache.iceberg.gcp.gcs.GCSFileIO
 kubectl -n streamline create secret generic lake-trino --dry-run=client -o yaml \
   --from-literal=LAKE_USER="$USER" --from-literal=LAKE_PASSWORD="$PASS" | kubectl apply -f - >/dev/null
 
+# Trino's catalog cannot create Iceberg's tables, so a fresh database gets
+# them from the harness before anything queries it.
+kubectl -n streamline delete job init-catalog --ignore-not-found >/dev/null
+kubectl apply -f - >/dev/null <<YAML
+apiVersion: batch/v1
+kind: Job
+metadata: {name: init-catalog, namespace: streamline}
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      serviceAccountName: streamline
+      restartPolicy: Never
+      nodeSelector: {streamline.dev/pool: system}
+      containers:
+        - name: main
+          image: $REGISTRY/tools:$VERSION
+          command: [java, -cp, /opt/streamline/harness.jar, streamline.harness.Main, init-catalog,
+            --lake, /etc/streamline/lake.properties]
+          volumeMounts: [{name: lake, mountPath: /etc/streamline}]
+      volumes: [{name: lake, secret: {secretName: lake-properties}}]
+YAML
+kubectl -n streamline wait job/init-catalog --for=condition=Complete --timeout=5m
+kubectl -n streamline logs job/init-catalog
+
 kubectl apply -f deploy/k8s/kafka.yaml >/dev/null
 kubectl -n streamline wait kafka/kafka --for=condition=Ready --timeout=15m
 mkdir -p var && sed "s|LAKE_BUCKET|$BUCKET|" deploy/k8s/trino-values.yaml > var/trino-values.yaml

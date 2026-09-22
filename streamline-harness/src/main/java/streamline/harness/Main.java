@@ -23,10 +23,11 @@ public final class Main {
 
   public static void main(String[] argv) throws Exception {
     if (argv.length == 0) {
-      throw new IllegalArgumentException("usage: validate|reconcile|evolve|pruning|visibility|export|partitions|inject ...");
+      throw new IllegalArgumentException("usage: init-catalog|validate|reconcile|evolve|pruning|visibility|export|partitions|inject ...");
     }
     String[] rest = Arrays.copyOfRange(argv, 1, argv.length);
     int status = switch (argv[0]) {
+      case "init-catalog" -> initCatalog(rest);
       case "validate" -> validate(rest);
       case "reconcile" -> reconcile(rest);
       case "evolve" -> evolve(rest);
@@ -57,6 +58,18 @@ public final class Main {
       System.out.println(s);
       return Boolean.TRUE.equals(s.get("clean_after")) ? 0 : 1;
     }
+  }
+
+  /**
+   * Opening the catalog creates Iceberg's tables in an empty database. Trino
+   * never creates them, so on a fresh cluster this runs before any query.
+   */
+  static int initCatalog(String[] argv) {
+    Args a = Args.parse(argv, Set.of("lake"));
+    try (var c = Lake.catalog(Lake.load(Path.of(a.get("lake"))))) {
+      System.out.println("catalog ready: " + c.name());
+    }
+    return 0;
   }
 
   /** Adds the version 2 column; the stream picks it up when it restarts from a savepoint. */
