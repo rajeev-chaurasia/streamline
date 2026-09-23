@@ -17,7 +17,15 @@ prometheus:
     serviceMonitorSelectorNilUsesHelmValues: false
 kubelet:
   serviceMonitor:
+    # From the run pods only CPU, throttling and memory are kept: enough to
+    # tell a stream that is CPU-bound from one that is waiting.
     cAdvisorMetricRelabelings:
-      - sourceLabels: [namespace]
-        regex: streamline
+      - sourceLabels: [namespace, __name__]
+        regex: streamline;container_(cpu_usage_seconds_total|cpu_cfs_periods_total|cpu_cfs_throttled_periods_total|memory_working_set_bytes)
+        targetLabel: __tmp_keep
+        replacement: "1"
+      - sourceLabels: [namespace, __tmp_keep]
+        regex: streamline;
         action: drop
+      - regex: __tmp_keep
+        action: labeldrop

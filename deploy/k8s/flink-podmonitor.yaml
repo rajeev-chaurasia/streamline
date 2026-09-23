@@ -9,10 +9,12 @@ spec:
   podMetricsEndpoints:
     - port: metrics
       metricRelabelings:
-        # Job-level checkpoint and Kafka source series are what the runs
-        # read; anything per task, operator or subtask is dropped.
+        # Job-level checkpoint and Kafka source series, and how busy or
+        # backpressured each task is, are what the runs read. Subtask index
+        # stays so parallel subtasks do not collide; the ids that change on
+        # every restart are dropped.
         - sourceLabels: [__name__]
-          regex: flink_(jobmanager_job_(lastCheckpoint.*|numberOf.*Checkpoints|numRestarts|uptime)|taskmanager_job_task_operator_KafkaSourceReader_.*records_lag_max)
+          regex: flink_(jobmanager_job_(lastCheckpoint.*|numberOf.*Checkpoints|numRestarts|uptime)|taskmanager_job_task_operator_KafkaSourceReader_.*records_lag_max|taskmanager_job_task_(busyTimeMsPerSecond|backPressuredTimeMsPerSecond))
           action: keep
-        - regex: (task_attempt_id|task_attempt_num|subtask_index|operator_id|tm_id|task_id)
+        - regex: (task_attempt_id|task_attempt_num|operator_id|tm_id|task_id)
           action: labeldrop
