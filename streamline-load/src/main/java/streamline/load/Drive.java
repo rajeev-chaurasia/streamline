@@ -35,11 +35,11 @@ public final class Drive {
   private Drive() {}
 
   public static void main(String[] argv) throws Exception {
-    Map<String, String> defaults = Map.of("partitions", "24", "replication", "3", "seed", "1",
+    Map<String, String> defaults = Map.of("partitions", "24", "seed", "1",
         "duplicate-rate", "0.01", "late-rate", "0.001", "max-delay-ms", "20000", "v2-from", "never",
         "drain-timeout-s", "300", "tripwire-lag", "off", "tripwire-seconds", "60");
     Args a = Args.parse(argv, Set.of("bootstrap", "topic", "group", "records", "rate", "out", "lake", "namespace",
-        "partitions", "replication", "seed", "duplicate-rate", "late-rate", "max-delay-ms", "v2-from",
+        "partitions", "seed", "duplicate-rate", "late-rate", "max-delay-ms", "v2-from",
         "drain-timeout-s", "tripwire-lag", "tripwire-seconds"));
     Path out = Path.of(a.get("out"));
     Files.createDirectories(out);
@@ -51,7 +51,7 @@ public final class Drive {
     Generator.Config cfg = new Generator.Config(a.getLong("seed", 1), partitions,
         a.getDouble("duplicate-rate", 0.01), a.getDouble("late-rate", 0.001), a.getLong("max-delay-ms", 20_000),
         v2.equals("never") ? Long.MAX_VALUE : Long.parseLong(v2));
-    KafkaWriter.createTopic(bootstrap, topic, partitions, (short) a.getLong("replication", 3));
+    KafkaWriter.requireTopic(bootstrap, topic, partitions);
     try (var catalog = Lake.catalog(Lake.load(Path.of(a.get("lake"))))) {
       Tables.ensure(catalog, a.get("namespace"));
       Probe probe = new Probe(catalog.loadTable(Tables.id(a.get("namespace"), Tables.EVENTS)));

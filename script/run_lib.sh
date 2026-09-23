@@ -47,10 +47,28 @@ spec:
 YAML
 }
 
+# True once a pod's command has finished, false while it runs. A pod that
+# died, or vanished, never writes its exit file, so that ends the script
+# rather than leaving a wait that never returns.
+pod_finished() {
+  local name=$1 phase
+  "${K[@]}" exec "$name" -- test -f /out/exit 2>/dev/null && return 0
+  phase=$("${K[@]}" get pod "$name" -o jsonpath='{.status.phase}' 2>/dev/null || true)
+  case "$phase" in
+    Pending|Running) return 1 ;;
+    *) echo "$name is ${phase:-gone}; its command never finished" >&2; exit 1 ;;
+  esac
+}
+
 # Waits for a pod's command to finish, copies its /out, and deletes it.
+#   collect_pod NAME DEST [TIMEOUT_S]
 collect_pod() {
-  local name=$1 dest=$2
-  until "${K[@]}" exec "$name" -- test -f /out/exit 2>/dev/null; do sleep 10; done
+  local name=$1 dest=$2 timeout=${3:-10800}
+  local deadline=$((SECONDS + timeout))
+  until pod_finished "$name"; do
+    [ "$SECONDS" -lt "$deadline" ] || { echo "$name did not finish within $timeout s" >&2; return 1; }
+    sleep 10
+  done
   mkdir -p "$dest"
   "${K[@]}" cp "$name:/out" "$dest" >/dev/null
   "${K[@]}" delete pod "$name" --wait=false >/dev/null
@@ -74,12 +92,22 @@ spec:
 " | "${K[@]}" apply -f - >/dev/null
 }
 
-# Renders the run's FlinkDeployment, refusing any unset setting, and waits
-# for the job to run.
+# Creates the run's topic, renders the FlinkDeployment, refusing any unset
+# setting, and waits for the job to run. The topic comes first because the
+# brokers never create one on demand and a source without it restarts
+# forever; the wait is bounded for the same reason.
 start_stream() {
-  local work=$1
+  local work=$1 state deadline=$((SECONDS + 600))
+  start_pod "topic-$RUN" "$REGISTRY/tools:$VERSION" system 250m 512Mi java -cp /opt/streamline/load.jar \
+    streamline.load.Topic --bootstrap kafka-kafka-bootstrap:9092 --topic "$TOPIC" --partitions "$PARTITIONS" \
+    --replication 3
+  collect_pod "topic-$RUN" "$work/topic" 300
   export RUN REGISTRY VERSION LAKE_BUCKET=$BUCKET TOPIC NAMESPACE=$ICEBERG_NS CHECKPOINT_MS WATERMARK_MS PARALLELISM \
     TASKMANAGERS HA_TYPE
   python3 script/render.py < deploy/k8s/flinkdeployment.tmpl.yaml | tee "$work/flinkdeployment.yaml" | "${K[@]}" apply -f - >/dev/null
-  until [ "$("${K[@]}" get flinkdeployment "stream-$RUN" -o jsonpath='{.status.jobStatus.state}')" = RUNNING ]; do sleep 10; done
+  until state=$("${K[@]}" get flinkdeployment "stream-$RUN" -o jsonpath='{.status.jobStatus.state}') \
+      && [ "$state" = RUNNING ]; do
+    [ "$SECONDS" -lt "$deadline" ] || { echo "stream-$RUN is ${state:-not started} after 600 s" >&2; return 1; }
+    sleep 10
+  done
 }

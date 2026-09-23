@@ -104,7 +104,7 @@ attempt() {
   start_stream "$work"
   start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system 1500m 4Gi java -cp /opt/streamline/load.jar streamline.load.Drive \
     --bootstrap kafka-kafka-bootstrap:9092 --topic "$TOPIC" --group "$RUN" --records "$records" --rate "$RATE" \
-    --partitions "$PARTITIONS" --replication 3 --seed "$((SEED + index))" --lake /etc/streamline/lake.properties \
+    --partitions "$PARTITIONS" --seed "$((SEED + index))" --lake /etc/streamline/lake.properties \
     --namespace "$ICEBERG_NS" --out /out --drain-timeout-s 900
 
   inject=(java -cp /opt/streamline/harness.jar streamline.harness.Main inject --kind "$kind" --run "$RUN"
@@ -122,7 +122,11 @@ attempt() {
     /opt/streamline/streamline-spark.jar --bootstrap kafka-kafka-bootstrap:9092 --topic "$TOPIC" \
     --offsets /etc/offsets/offsets.csv --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --report /out/replay.json
   if [ "$kind" = spark-executor-kill ]; then
-    until ip=$("${K[@]}" get pod "replay-$RUN" -o jsonpath='{.status.podIP}') && [ -n "$ip" ]; do sleep 2; done
+    local ip_deadline=$((SECONDS + 600))
+    until ip=$("${K[@]}" get pod "replay-$RUN" -o jsonpath='{.status.podIP}') && [ -n "$ip" ]; do
+      [ "$SECONDS" -lt "$ip_deadline" ] || { echo "replay-$RUN has no IP after 600 s" >&2; exit 1; }
+      sleep 2
+    done
     inject+=(--spark-ui "http://$ip:4040")
     start_pod "inject-$RUN" "$REGISTRY/tools:$VERSION" system 250m 512Mi "${inject[@]}"
   fi

@@ -77,7 +77,7 @@ HA_TYPE=kubernetes
 start_stream "$WORK"
 
 drive=(java -cp /opt/streamline/load.jar streamline.load.Drive --bootstrap kafka-kafka-bootstrap:9092
-  --topic "$TOPIC" --group "$RUN" --records "$RECORDS" --rate "$RATE" --partitions "$PARTITIONS" --replication 3
+  --topic "$TOPIC" --group "$RUN" --records "$RECORDS" --rate "$RATE" --partitions "$PARTITIONS"
   --seed "$SEED" --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --out /out
   --tripwire-lag "$TRIPWIRE_LAG")
 start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system 1500m 4Gi "${drive[@]}"
@@ -86,7 +86,9 @@ echo "driving $RECORDS records at $RATE/s"
 # Compaction runs beside the stream on a timer, as it would in service.
 last_compaction=$(date +%s)
 n=0
-while ! "${K[@]}" exec "drive-$RUN" -- test -f /out/exit 2>/dev/null; do
+drive_deadline=$((SECONDS + RECORDS / RATE + 1800))
+while ! pod_finished "drive-$RUN"; do
+  [ "$SECONDS" -lt "$drive_deadline" ] || { echo "drive-$RUN is still running past its deadline" >&2; exit 1; }
   sleep 15
   if [ "$COMPACT_EVERY_S" -gt 0 ] && [ $(( $(date +%s) - last_compaction )) -ge "$COMPACT_EVERY_S" ]; then
     n=$((n + 1))

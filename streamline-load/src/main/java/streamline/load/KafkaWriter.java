@@ -48,6 +48,22 @@ public final class KafkaWriter {
     }
   }
 
+  /** Fails unless the topic exists with the partition count the driver will write to. */
+  public static void requireTopic(String bootstrap, String topic, int partitions) {
+    try (Admin admin = Admin.create(Map.of("bootstrap.servers", bootstrap))) {
+      var names = admin.listTopics().names().get();
+      if (!names.contains(topic)) {
+        throw new IllegalStateException("topic " + topic + " does not exist; create it before the stream starts");
+      }
+      int have = admin.describeTopics(List.of(topic)).allTopicNames().get().get(topic).partitions().size();
+      if (have != partitions) {
+        throw new IllegalStateException("topic " + topic + " has " + have + " partitions, not " + partitions);
+      }
+    } catch (InterruptedException | ExecutionException e) {
+      throw new IllegalStateException("cannot describe topic " + topic, e);
+    }
+  }
+
   /**
    * Per partition, the first offset and the offset after the last record,
    * written as the CSV a replay reads.

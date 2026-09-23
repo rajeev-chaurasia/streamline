@@ -115,6 +115,27 @@ class DriveTest {
     }
   }
 
+  /**
+   * The stream has to be running before the first record is sent, so the
+   * topic is created on its own beforehand and the driver only checks it.
+   */
+  @Test
+  void driverRequiresTheTopicCreatedBeforeIt() throws Exception {
+    try (KafkaContainer kafka = new KafkaContainer("apache/kafka:4.1.0")) {
+      kafka.start();
+      String bootstrap = kafka.getBootstrapServers();
+      IllegalStateException missing = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+          () -> KafkaWriter.requireTopic(bootstrap, "absent", 4));
+      assertTrue(missing.getMessage().contains("does not exist"), missing.getMessage());
+      streamline.load.Topic.main(new String[] {"--bootstrap", bootstrap, "--topic", "made", "--partitions", "4",
+          "--replication", "1"});
+      KafkaWriter.requireTopic(bootstrap, "made", 4);
+      IllegalStateException wrong = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class,
+          () -> KafkaWriter.requireTopic(bootstrap, "made", 8));
+      assertTrue(wrong.getMessage().contains("4 partitions"), wrong.getMessage());
+    }
+  }
+
   /** With no stream consuming, lag only grows; the tripwire must stop the run early and say so. */
   @Test
   void tripwireStopsARunThatCannotKeepUp() throws Exception {
