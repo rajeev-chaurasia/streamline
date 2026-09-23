@@ -7,7 +7,10 @@
 #   start_pod NAME IMAGE POOL CPU MEMORY COMMAND...
 # Without requests a run pod is the first to lose CPU and the first evicted
 # on a busy node, so a slow load generator could fail a run on its own. No
-# limits: a memory limit would also shrink the JVM's default heap.
+# limits: a memory limit would also shrink the JVM's default heap. /out is
+# an emptyDir because the Spark image runs as a user that cannot create it,
+# and a pod that cannot record its exit status stops at once instead of
+# sleeping as if it had.
 start_pod() {
   local name=$1 image=$2 pool=$3 cpu=$4 memory=$5; shift 5
   [[ $cpu =~ ^[0-9]+m?$ && $memory =~ ^[0-9]+(Mi|Gi)$ ]] || { echo "start_pod $name: bad requests $cpu $memory" >&2; return 2; }
@@ -25,7 +28,7 @@ spec:
   containers:
     - name: main
       image: $image
-      command: [/bin/sh, -c, 'mkdir -p /out && "\$@" > /out/stdout.log 2>&1; echo \$? > /out/exit; sleep 7200', run]
+      command: [/bin/sh, -c, 'touch /out/stdout.log || exit 1; "\$@" > /out/stdout.log 2>&1; echo \$? > /out/exit; sleep 7200', run]
       args: $args
       resources: {requests: {cpu: "$cpu", memory: $memory}}
       env:
@@ -36,7 +39,9 @@ spec:
         - {name: executor-template, mountPath: /etc/spark-templates}
         - {name: offsets, mountPath: /etc/offsets}
         - {name: expected, mountPath: /etc/expected}
+        - {name: out, mountPath: /out}
   volumes:
+    - {name: out, emptyDir: {}}
     - {name: lake, secret: {secretName: lake-properties}}
     - name: executor-template
       configMap: {name: spark-executor-template, optional: true}
@@ -110,4 +115,21 @@ start_stream() {
     [ "$SECONDS" -lt "$deadline" ] || { echo "stream-$RUN is ${state:-not started} after 600 s" >&2; return 1; }
     sleep 10
   done
+}
+
+# On a failed run, keeps each run pod's output and the stream's log, then
+# removes the run's pods and stream, so a failure stops costing capacity.
+cleanup_failed_run() {
+  local status=$? work=$1 pod
+  [ "$status" != 0 ] && [ -n "${RUN:-}" ] || return "$status"
+  mkdir -p "$work/failed"
+  for pod in $("${K[@]}" get pods -l "run=$RUN" -o name 2>/dev/null); do
+    "${K[@]}" logs "$pod" > "$work/failed/${pod#pod/}.log" 2>&1 || true
+    "${K[@]}" exec "${pod#pod/}" -- cat /out/stdout.log > "$work/failed/${pod#pod/}.stdout.log" 2>/dev/null || true
+  done
+  "${K[@]}" logs "deploy/stream-$RUN" > "$work/failed/stream-jobmanager.log" 2>&1 || true
+  "${K[@]}" delete flinkdeployment "stream-$RUN" --ignore-not-found --wait=false >/dev/null || true
+  "${K[@]}" delete pods -l "run=$RUN" --wait=false >/dev/null || true
+  echo "run $RUN failed; its logs are in $work/failed and its pods and stream are deleted" >&2
+  return "$status"
 }

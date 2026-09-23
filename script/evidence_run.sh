@@ -70,6 +70,7 @@ script/preflight.sh "$TOPIC" "$ICEBERG_NS"
 
 # shellcheck source=script/run_lib.sh
 source script/run_lib.sh
+trap 'cleanup_failed_run "$WORK"' EXIT
 setup_spark
 
 echo "starting stream $RUN"

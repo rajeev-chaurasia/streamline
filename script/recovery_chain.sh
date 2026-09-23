@@ -79,6 +79,7 @@ if [ "$FLINK_HA" = on ]; then HA_TYPE=kubernetes; else HA_TYPE=NONE; fi
 RUN=setup
 # shellcheck source=script/run_lib.sh
 source script/run_lib.sh
+trap 'cleanup_failed_run "var/runs/${RUN:-none}"' EXIT
 setup_spark
 trino=jdbc:trino://trino:8080/lake
 
