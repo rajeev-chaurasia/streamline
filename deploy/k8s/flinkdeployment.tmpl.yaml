@@ -36,7 +36,10 @@ spec:
         volumes: [{name: lake, secret: {secretName: lake-properties}}]
   taskManager:
     replicas: ${TASKMANAGERS}
-    resource: {memory: 6144m, cpu: 1.5}
+    # At 1.5 CPUs both TaskManagers sat at their limit and the source fell
+    # behind 24K/s. At 2.5 a TaskManager no longer fits beside the
+    # JobManager, so each of the three takes one Flink node.
+    resource: {memory: 6144m, cpu: 2.5}
     podTemplate:
       spec:
         nodeSelector: {streamline.dev/pool: flink}
