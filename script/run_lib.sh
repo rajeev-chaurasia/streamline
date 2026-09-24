@@ -15,7 +15,8 @@ start_pod() {
   local name=$1 image=$2 pool=$3 cpu=$4 memory=$5; shift 5
   [[ $cpu =~ ^[0-9]+m?$ && $memory =~ ^[0-9]+(Mi|Gi)$ ]] || { echo "start_pod $name: bad requests $cpu $memory" >&2; return 2; }
   local args
-  args=$(printf '%s\n' "$@" | python3 -c 'import json,sys; print(json.dumps([l.rstrip("\n") for l in sys.stdin]))')
+  # NUL-separated, since a script passed to sh -c spans several lines.
+  args=$(printf '%s\0' "$@" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split("\0")[:-1]))')
   "${K[@]}" apply -f - >/dev/null <<YAML
 apiVersion: v1
 kind: Pod
