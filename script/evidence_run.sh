@@ -84,14 +84,16 @@ drive=(java -cp /opt/streamline/load.jar streamline.load.Drive --bootstrap kafka
 start_pod "drive-$RUN" "$REGISTRY/tools:$VERSION" system 1500m 4Gi "${drive[@]}"
 echo "driving $RECORDS records at $RATE/s"
 
-# Compaction runs beside the stream on a timer, as it would in service.
+# Compaction runs beside the stream on a timer, as it would in service, one
+# at a time: two rewrites of the same files reject each other's commit.
 last_compaction=$(date +%s)
 n=0
 drive_deadline=$((SECONDS + RECORDS / RATE + 1800))
 while ! pod_finished "drive-$RUN"; do
   [ "$SECONDS" -lt "$drive_deadline" ] || { echo "drive-$RUN is still running past its deadline" >&2; exit 1; }
   sleep 15
-  if [ "$COMPACT_EVERY_S" -gt 0 ] && [ $(( $(date +%s) - last_compaction )) -ge "$COMPACT_EVERY_S" ]; then
+  if [ "$COMPACT_EVERY_S" -gt 0 ] && [ $(( $(date +%s) - last_compaction )) -ge "$COMPACT_EVERY_S" ] \
+      && { [ "$n" = 0 ] || pod_finished "compact-$RUN-$n"; }; then
     n=$((n + 1))
     start_pod "compact-$RUN-$n" "$REGISTRY/spark:$VERSION" compute 1 5Gi "${spark_submit[@]}" --class streamline.spark.Compact \
       /opt/streamline/streamline-spark.jar --lake /etc/streamline/lake.properties --namespace "$ICEBERG_NS" --out /out/compaction.txt
