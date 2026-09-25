@@ -73,6 +73,9 @@ public final class StreamJob {
     }
     boolean withUnit = eventSchema.findField(Tables.UNIT) != null;
     env.setParallelism(s.parallelism());
+    // No function here changes a record after emitting it, so chained
+    // operators can hand records on without the defensive copy.
+    env.getConfig().enableObjectReuse();
     env.enableCheckpointing(s.checkpointMs(), CheckpointingMode.EXACTLY_ONCE);
     // Dedup state holds every id seen within the horizon, megabytes even in
     // tests, which the JobManager's in-memory checkpoint storage refuses.
@@ -126,11 +129,15 @@ public final class StreamJob {
 
     // Every stateful operator has a fixed uid so a savepoint taken before a
     // schema change restores into the job started after it.
-    sink(s, Tables.EVENTS, toRows(split, eventSchema, withUnit, "events-rows"), "events");
-    sink(s, Tables.EVENTS_LATE, toRows(split.getSideOutput(LATE), eventSchema, withUnit, "late-rows"), "events-late");
+    // The events table takes the full rate, and a shuffle by partition
+    // before its writers would be a third full-rate shuffle bought only for
+    // fewer files; each writer keeps what it has and compaction merges them.
+    sink(s, Tables.EVENTS, toRows(split, eventSchema, withUnit, "events-rows"), "events", DistributionMode.NONE);
+    sink(s, Tables.EVENTS_LATE, toRows(split.getSideOutput(LATE), eventSchema, withUnit, "late-rows"), "events-late",
+        DistributionMode.HASH);
     sink(s, Tables.WATERMARK_LATE, toRows(windows.getSideOutput(WATERMARK_LATE), eventSchema, withUnit,
-        "watermark-late-rows"), "watermark-late");
-    sink(s, Tables.AGG_STREAM, windows, "aggregates");
+        "watermark-late-rows"), "watermark-late", DistributionMode.HASH);
+    sink(s, Tables.AGG_STREAM, windows, "aggregates", DistributionMode.HASH);
   }
 
   private static TypeInformation<RowData> rowType(Schema schema) {
@@ -141,13 +148,13 @@ public final class StreamJob {
     return events.map(e -> Rows.event(e, withUnit), rowType(schema)).uid(uid);
   }
 
-  private static void sink(Settings s, String table, DataStream<RowData> rows, String name) {
+  private static void sink(Settings s, String table, DataStream<RowData> rows, String name, DistributionMode mode) {
     TableLoader loader = TableLoader.fromCatalog(
         CatalogLoader.custom(Lake.CATALOG_NAME, s.lake(), new org.apache.hadoop.conf.Configuration(), JdbcCatalog.class.getName()),
         Tables.id(s.namespace(), table));
     FlinkSink.forRowData(rows)
         .tableLoader(loader)
-        .distributionMode(DistributionMode.HASH)
+        .distributionMode(mode)
         .uidPrefix(name)
         .append();
   }
