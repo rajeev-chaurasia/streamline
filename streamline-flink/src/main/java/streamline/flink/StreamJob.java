@@ -129,15 +129,11 @@ public final class StreamJob {
 
     // Every stateful operator has a fixed uid so a savepoint taken before a
     // schema change restores into the job started after it.
-    // The events table takes the full rate, and a shuffle by partition
-    // before its writers would be a third full-rate shuffle bought only for
-    // fewer files; each writer keeps what it has and compaction merges them.
-    sink(s, Tables.EVENTS, toRows(split, eventSchema, withUnit, "events-rows"), "events", DistributionMode.NONE);
-    sink(s, Tables.EVENTS_LATE, toRows(split.getSideOutput(LATE), eventSchema, withUnit, "late-rows"), "events-late",
-        DistributionMode.HASH);
+    sink(s, Tables.EVENTS, toRows(split, eventSchema, withUnit, "events-rows"), "events");
+    sink(s, Tables.EVENTS_LATE, toRows(split.getSideOutput(LATE), eventSchema, withUnit, "late-rows"), "events-late");
     sink(s, Tables.WATERMARK_LATE, toRows(windows.getSideOutput(WATERMARK_LATE), eventSchema, withUnit,
-        "watermark-late-rows"), "watermark-late", DistributionMode.HASH);
-    sink(s, Tables.AGG_STREAM, windows, "aggregates", DistributionMode.HASH);
+        "watermark-late-rows"), "watermark-late");
+    sink(s, Tables.AGG_STREAM, windows, "aggregates");
   }
 
   private static TypeInformation<RowData> rowType(Schema schema) {
@@ -148,13 +144,16 @@ public final class StreamJob {
     return events.map(e -> Rows.event(e, withUnit), rowType(schema)).uid(uid);
   }
 
-  private static void sink(Settings s, String table, DataStream<RowData> rows, String name, DistributionMode mode) {
+  // Writers get their rows shuffled by partition. Without it every writer
+  // held all eight buckets open, a commit carried 48 files instead of about
+  // 8, and commits slowed from every 2 to 3 s to every 3 to 12 s.
+  private static void sink(Settings s, String table, DataStream<RowData> rows, String name) {
     TableLoader loader = TableLoader.fromCatalog(
         CatalogLoader.custom(Lake.CATALOG_NAME, s.lake(), new org.apache.hadoop.conf.Configuration(), JdbcCatalog.class.getName()),
         Tables.id(s.namespace(), table));
     FlinkSink.forRowData(rows)
         .tableLoader(loader)
-        .distributionMode(mode)
+        .distributionMode(DistributionMode.HASH)
         .uidPrefix(name)
         .append();
   }
