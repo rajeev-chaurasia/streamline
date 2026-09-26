@@ -17,14 +17,6 @@ spec:
     execution.checkpointing.dir: gs://${LAKE_BUCKET}/checkpoints/${RUN}
     execution.checkpointing.savepoint-dir: gs://${LAKE_BUCKET}/savepoints/${RUN}
     execution.checkpointing.timeout: 60s
-    # Rehearsal logs showed checkpoints at p50 1.0 s but p95 3.4 s, slowed
-    # when barriers queued behind buffered data. Small buffers, a switch to
-    # unaligned barriers after 500 ms, and small state inlined into the
-    # checkpoint metadata instead of separate GCS files all shorten that.
-    taskmanager.network.memory.buffer-debloat.enabled: "true"
-    execution.checkpointing.unaligned.enabled: "true"
-    execution.checkpointing.aligned-checkpoint-timeout: 500 ms
-    execution.checkpointing.data-inline-threshold: 512kb
     execution.checkpointing.tolerable-failed-checkpoints: "2"
     high-availability.type: ${HA_TYPE}
     high-availability.storageDir: gs://${LAKE_BUCKET}/ha/${RUN}
