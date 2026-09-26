@@ -102,6 +102,12 @@ while ! pod_finished "drive-$RUN"; do
 done
 collect_pod "drive-$RUN" "$WORK/drive"
 for i in $(seq 1 "$n"); do collect_pod "compact-$RUN-$i" "$WORK/compact-$i"; done
+# The JobManager logs every checkpoint's duration and the TaskManagers every
+# Iceberg commit's, which is what tells a slow checkpoint from a slow commit.
+mkdir -p "$WORK/stream-logs"
+for pod in $("${K[@]}" get pods -l "app=stream-$RUN" -o name); do
+  "${K[@]}" logs "$pod" > "$WORK/stream-logs/${pod#pod/}.log" 2>&1 || true
+done
 "${K[@]}" delete flinkdeployment "stream-$RUN" >/dev/null
 
 "${K[@]}" create configmap "offsets-$RUN" --from-file=offsets.csv="$WORK/drive/offsets.csv" >/dev/null
@@ -123,19 +129,22 @@ harness=(sh -c "set -e
 start_pod "harness-$RUN" "$REGISTRY/tools:$VERSION" system 1 4Gi "${harness[@]}"
 collect_pod "harness-$RUN" "$WORK/harness"
 
-mkdir -p "$OUT"
+# Files gather in the run's own directory and move into place only once
+# the run is complete, so a failed run never leaves a partial $OUT behind.
+STAGE=$WORK/out
+mkdir -p "$STAGE"
 for f in offsets.csv producer_seconds.csv lag.csv probe.csv expected_aggs.csv expected_partitions.csv expected.json drive-args.txt; do
-  cp "$WORK/drive/$f" "$OUT/"
+  cp "$WORK/drive/$f" "$STAGE/"
 done
-cp "$WORK/replay/replay.json" "$OUT/"
+cp "$WORK/replay/replay.json" "$STAGE/"
 for f in stream_aggs.csv.gz batch_aggs.csv.gz sql_aggs.csv.gz tables.json snapshots.csv visibility.csv.gz validation.json; do
-  cp "$WORK/harness/$f" "$OUT/"
+  cp "$WORK/harness/$f" "$STAGE/"
 done
 digests=()
 for image in flink spark tools; do
   digests+=("$image=$(gcloud artifacts docker images describe "$REGISTRY/$image:$VERSION" --format='value(image_summary.digest)')")
 done
-python3 - "$OUT/run.json" "$settings" "$(git rev-parse HEAD)" "${digests[@]}" <<'PY'
+python3 - "$STAGE/run.json" "$settings" "$(git rev-parse HEAD)" "${digests[@]}" <<'PY'
 import json, sys
 path, settings, commit, *digests = sys.argv[1:]
 run = dict(kv.split("=", 1) for kv in settings.split())
@@ -143,6 +152,8 @@ run.update({"commit": commit, "image_digests": dict(d.split("=", 1) for d in dig
 json.dump(run, open(path, "w"), indent=2, sort_keys=True)
 PY
 script/preflight.sh --after
+mkdir -p "$(dirname "$OUT")"
+mv "$STAGE" "$OUT"
 python3 script/validate_evidence.py summarize "$OUT"
 python3 - "$OUT/summary.json" <<'PY'
 import json, sys
