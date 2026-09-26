@@ -181,12 +181,15 @@ resource "google_container_cluster" "streamline" {
 }
 
 locals {
-  # name => machine, nodes, spot, and whether the pool scales from zero.
+  # name => machine, nodes, spot, and whether the pool autoscales. The
+  # project's 48-CPU quota fits two compute nodes beside the fixed pools, and
+  # a pool allowed to shrink between runs once could not grow back within
+  # that quota, so the compute pool holds at two.
   pools = {
     system  = { machine = "n2-standard-4", nodes = 2, spot = true, autoscale = false }
     kafka   = { machine = "n2-standard-4", nodes = 3, spot = false, autoscale = false }
     flink   = { machine = "n2-standard-4", nodes = 3, spot = false, autoscale = false }
-    compute = { machine = "n2-standard-8", nodes = 3, spot = true, autoscale = true }
+    compute = { machine = "n2-standard-8", nodes = 2, spot = true, autoscale = true }
   }
 }
 
@@ -200,7 +203,7 @@ resource "google_container_node_pool" "pool" {
   dynamic "autoscaling" {
     for_each = each.value.autoscale ? [1] : []
     content {
-      min_node_count = 0
+      min_node_count = each.value.nodes
       max_node_count = each.value.nodes
     }
   }
