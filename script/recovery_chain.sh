@@ -34,6 +34,9 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 [[ $NAME =~ ^[a-z0-9-]+$ ]] || { echo "--name must be lowercase letters, digits and dashes" >&2; exit 2; }
+# Streams are named stream-NAME-INDEX-TRY-STAMP, and the Flink operator
+# refuses deployment names over 45 characters.
+[ ${#NAME} -le 21 ] || { echo "--name is ${#NAME} characters; at most 21 fit a Flink deployment name" >&2; exit 2; }
 [[ $PLAN =~ ^(full|smoke|one:[a-z-]+)$ ]] || { echo "--plan is full, smoke or one:KIND" >&2; exit 2; }
 [[ $SEED =~ ^[0-9]+$ ]] || { echo "--seed must be a whole number" >&2; exit 2; }
 [[ $RECONCILE =~ ^(on|off)$ && $FLINK_HA =~ ^(on|off)$ ]] || { echo "--reconcile and --flink-ha are on or off" >&2; exit 2; }

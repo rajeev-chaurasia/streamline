@@ -44,6 +44,9 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$NAME" ] && [ -n "$RECORDS" ] && [ -n "$RATE" ] || { echo "--name, --records and --rate are required" >&2; exit 2; }
 [[ $NAME =~ ^[a-z0-9-]+$ ]] || { echo "--name must be lowercase letters, digits and dashes" >&2; exit 2; }
+# The Flink operator refuses deployment names over 45 characters, and the
+# stream is named stream-NAME-STAMP with a 10-digit stamp.
+[ ${#NAME} -le 27 ] || { echo "--name is ${#NAME} characters; at most 27 fit a Flink deployment name" >&2; exit 2; }
 for v in RECORDS RATE CHECKPOINT_MS WATERMARK_MS PARALLELISM TASKMANAGERS PARTITIONS COMPACT_EVERY_S SEED; do
   [[ ${!v} =~ ^[0-9]+$ ]] || { echo "$v must be a whole number, got ${!v}" >&2; exit 2; }
 done
