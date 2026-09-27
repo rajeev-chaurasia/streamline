@@ -101,7 +101,8 @@ while ! pod_finished "drive-$RUN"; do
   fi
 done
 collect_pod "drive-$RUN" "$WORK/drive"
-for i in $(seq 1 "$n"); do collect_pod "compact-$RUN-$i" "$WORK/compact-$i"; done
+# Not seq: on macOS "seq 1 0" counts down and names a compaction that never ran.
+for ((i = 1; i <= n; i++)); do collect_pod "compact-$RUN-$i" "$WORK/compact-$i"; done
 # The JobManager logs every checkpoint's duration and the TaskManagers every
 # Iceberg commit's, which is what tells a slow checkpoint from a slow commit.
 mkdir -p "$WORK/stream-logs"
