@@ -74,7 +74,7 @@ REGISTRY=$("${TF[@]}" output -raw registry)
 BUCKET=$("${TF[@]}" output -raw lake_bucket)
 VERSION=${VERSION:-$(git rev-parse --short HEAD)}
 K=(kubectl -n streamline)
-RATE=24000 PARTITIONS=24 CHECKPOINT_MS=2000 WATERMARK_MS=30000 PARALLELISM=6 TASKMANAGERS=3
+RATE=24000 PARTITIONS=24 CHECKPOINT_MS=1000 WATERMARK_MS=30000 PARALLELISM=6 TASKMANAGERS=3
 if [ "$FLINK_HA" = on ]; then HA_TYPE=kubernetes; else HA_TYPE=NONE; fi
 RUN=setup
 # shellcheck source=script/run_lib.sh
