@@ -1,0 +1,23 @@
+{
+  "checkpoint_ms": "1000",
+  "commit": "11e1970c891cf4141bc8a23692091f04560c1842",
+  "compact_every_s": "300",
+  "image_digests": {
+    "flink": "sha256:0b626da2788c33a3b55fbf5a7f008590ab11d13987a97d827ccc9e14bd1e4ff2",
+    "spark": "sha256:73d0aea4c054b43bd8d4da02989a4d4f3b518e1ce9618e8ed064b1d35c3da7f1",
+    "tools": "sha256:644995caab6151cc8804ef59c3c884fb5b7abe76101390c1a7ca7d3e6aad39e2"
+  },
+  "name": "nc-throughput-starved",
+  "namespace": "nc_throughput_starved_1796162023",
+  "parallelism": "2",
+  "partitions": "24",
+  "rate": "24000",
+  "records": "2400000",
+  "run": "nc-throughput-starved-1796162023",
+  "seed": "1",
+  "smoke": "0",
+  "spark_dedup": "on",
+  "taskmanagers": "1",
+  "tripwire_lag": "off",
+  "watermark_ms": "30000"
+}

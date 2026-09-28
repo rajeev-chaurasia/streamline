@@ -1,0 +1,124 @@
+{
+  "phase": "nc-slow-checkpoint",
+  "run": {
+    "checkpoint_ms": "30000",
+    "commit": "11e1970c891cf4141bc8a23692091f04560c1842",
+    "compact_every_s": "300",
+    "image_digests": {
+      "flink": "sha256:0b626da2788c33a3b55fbf5a7f008590ab11d13987a97d827ccc9e14bd1e4ff2",
+      "spark": "sha256:73d0aea4c054b43bd8d4da02989a4d4f3b518e1ce9618e8ed064b1d35c3da7f1",
+      "tools": "sha256:644995caab6151cc8804ef59c3c884fb5b7abe76101390c1a7ca7d3e6aad39e2"
+    },
+    "name": "nc-slow-checkpoint",
+    "namespace": "nc_slow_checkpoint_1796161654",
+    "parallelism": "6",
+    "partitions": "24",
+    "rate": "24000",
+    "records": "2400000",
+    "run": "nc-slow-checkpoint-1796161654",
+    "seed": "1",
+    "smoke": "0",
+    "spark_dedup": "on",
+    "taskmanagers": "3",
+    "tripwire_lag": "off",
+    "watermark_ms": "30000"
+  },
+  "records": {
+    "replayed": 2400000,
+    "sent": 2400000,
+    "acked": 2400000,
+    "failed": 0
+  },
+  "parity": {
+    "windows": {
+      "expected": 191,
+      "stream": 191,
+      "batch": 191,
+      "sql": 191
+    },
+    "sources_compared": [
+      "batch",
+      "expected",
+      "sql",
+      "stream"
+    ],
+    "divergent_windows": 0,
+    "generator": {
+      "records": 2400000,
+      "data": 2376246,
+      "duplicates": 23730,
+      "late": 2319,
+      "on_time": 2373927,
+      "ticks": 24
+    },
+    "late": {
+      "expected": 2319,
+      "stream": 2319,
+      "batch": 2319
+    },
+    "watermark_late": 0,
+    "events_rows": 2373927,
+    "events_duplicate_ids": 0,
+    "replay_counts": {
+      "records": 2400000,
+      "malformed": 0,
+      "ticks": 24,
+      "duplicates": 23730,
+      "late": 2319,
+      "on_time": 2373927,
+      "windows": 191
+    }
+  },
+  "rate": {
+    "producing_seconds": 101,
+    "offered_per_second": {
+      "min": 24000,
+      "median": 24000,
+      "max": 24000,
+      "mean": 24000
+    },
+    "lag": {
+      "max_after_warmup": 773891,
+      "final": 0,
+      "bound": 120000,
+      "samples": 143,
+      "drained_seconds_after_last_send": 41
+    },
+    "sustained": false
+  },
+  "visibility": {
+    "rows": 2373927,
+    "append_snapshots": 5,
+    "p50_ms": 16906,
+    "p95_ms": 31590,
+    "p99_ms": 32620,
+    "max_ms": 33057,
+    "min_ms": 2872,
+    "probe": {
+      "markers": 101,
+      "seen": 101,
+      "p50_ms": 17116,
+      "p95_ms": 31972,
+      "max_ms": 33116
+    }
+  },
+  "files": [
+    "batch_aggs.csv.gz",
+    "drive-args.txt",
+    "expected.json",
+    "expected_aggs.csv",
+    "expected_partitions.csv",
+    "lag.csv",
+    "offsets.csv",
+    "probe.csv",
+    "producer_seconds.csv",
+    "replay.json",
+    "run.json",
+    "snapshots.csv",
+    "sql_aggs.csv.gz",
+    "stream_aggs.csv.gz",
+    "tables.json",
+    "validation.json",
+    "visibility.csv.gz"
+  ]
+}
