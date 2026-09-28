@@ -84,14 +84,15 @@ collect_pod() {
 # Spark runs in client mode with the driver in a run pod, so the pod's exit
 # status is the job's, and executors land on the compute pool.
 # Two executors: the project's 48-CPU quota holds the compute pool at two
-# nodes, and after the Trino workers they have room for two, not three.
+# nodes, and after the Trino workers they have room for two, not three. At
+# 10g each the second never fit beside the driver, so they take 9g.
 setup_spark() {
   spark_submit=(/opt/spark/bin/spark-submit --master k8s://https://kubernetes.default.svc --deploy-mode client
     --conf spark.kubernetes.namespace=streamline
     --conf "spark.kubernetes.container.image=$REGISTRY/spark:$VERSION"
     --conf spark.kubernetes.authenticate.executor.serviceAccountName=streamline
     --conf spark.kubernetes.executor.podTemplateFile=/etc/spark-templates/executor.yaml
-    --conf spark.executor.instances=2 --conf spark.executor.cores=3 --conf spark.executor.memory=10g
+    --conf spark.executor.instances=2 --conf spark.executor.cores=3 --conf spark.executor.memory=9g
     --conf spark.driver.memory=4g --conf 'spark.driver.host=$(POD_IP)')
   "${K[@]}" create configmap spark-executor-template --dry-run=client -o yaml --from-literal=executor.yaml="
 spec:
