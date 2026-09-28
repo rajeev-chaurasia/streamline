@@ -211,8 +211,14 @@ def recovery(d):
     for i in injections:
         if "landed" not in i:
             raise ValueError(f"injection {i.get('run')} attempt {i.get('attempt')} has no landed field")
+    chain_path = os.path.join(d, "chain.txt")
+    chain = {}
+    if os.path.exists(chain_path):
+        with open(chain_path, encoding="utf-8") as f:
+            chain = dict(kv.split("=", 1) for kv in f.read().split())
     counted = [i for i in injections if i["landed"]]
     missed = [i for i in injections if not i["landed"]]
+    tamper = Counter()
     by_cat = {c: {"runs": 0, "recovery_s": []} for c in CATEGORIES}
     totals = Counter()
     problems = []
@@ -246,10 +252,18 @@ def recovery(d):
         totals["missing_partitions"] += missing
         totals["divergent_windows"] += len(divergence(sources))
         rec = load_json(os.path.join(run_dir, "reconcile.json"))
+        tamper_path = os.path.join(run_dir, "tamper.json")
+        if os.path.exists(tamper_path):
+            damage = load_json(tamper_path)
+            tamper["expected_divergent_windows"] += damage["expected_divergent_windows"]
+            tamper["reported_divergent_windows"] += rec["divergent_windows_before"]
+            tamper["expected_missing_partitions"] += damage["expected_missing_partitions"]
+            tamper["reported_missing_partitions"] += rec["missing_partitions_before"]
         totals["runs_repaired"] += 1 if rec["repair_rounds"] > 0 else 0
         totals["divergent_windows_before_reconcile"] += rec["divergent_windows_before"]
         totals["missing_partitions_before_reconcile"] += rec["missing_partitions_before"]
-    for c in CATEGORIES:
+    # Only the full plan makes the per-category claim; a control is one run.
+    for c in CATEGORIES if chain.get("plan", "full") == "full" else ():
         if by_cat[c]["runs"] != RUNS_PER_CATEGORY:
             problems.append(f"{by_cat[c]['runs']} counted {c} runs, not {RUNS_PER_CATEGORY}")
     if problems:
@@ -262,6 +276,14 @@ def recovery(d):
         summary["by_category"][c] = {"runs": len(s), "kinds": dict(sorted(Counter(
             i["kind"] for i in counted if i["category"] == c).items())),
             "recovery_p50_s": rank(s, 50), "recovery_max_s": s[-1] if s else None}
+    if chain:
+        summary["chain"] = {k: chain[k] for k in ("plan", "reconcile", "flink_ha")}
+    if tamper:
+        summary["tamper"] = {k: tamper[k] for k in ("expected_divergent_windows", "reported_divergent_windows",
+                                                     "expected_missing_partitions", "reported_missing_partitions")}
+        summary["tamper"]["reported_exactly"] = (
+            tamper["expected_divergent_windows"] == tamper["reported_divergent_windows"]
+            and tamper["expected_missing_partitions"] == tamper["reported_missing_partitions"])
     return summary
 
 
@@ -278,7 +300,16 @@ def features(d):
         out["compaction"] = load_json(p)
     p = os.path.join(d, "schema.json")
     if os.path.exists(p):
-        out["schema_evolution"] = load_json(p)
+        m = load_json(p)
+        by_version = {r["schema_version"]: r for r in m["rows_by_version"]}
+        first, current = min(int(k) for k in m["snapshots_by_schema"]), m["current_schema_id"]
+        out["schema_evolution"] = {
+            "schemas": len(m["schemas"]),
+            "commits_under_first_schema": m["snapshots_by_schema"].get(str(first), 0),
+            "commits_under_current_schema": m["snapshots_by_schema"].get(str(current), 0),
+            "v1_rows": by_version.get(1, {}).get("rows", 0),
+            "v2_rows": by_version.get(2, {}).get("rows", 0),
+            "v2_rows_with_new_column": by_version.get(2, {}).get("with_unit", 0)}
     return out or None
 
 

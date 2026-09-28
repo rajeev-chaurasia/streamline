@@ -53,8 +53,27 @@ def parity_row(s):
     return "; ".join(cells)
 
 
+def recovery_control_row(r):
+    c = r["chain"]
+    kinds = ", ".join(f"{n} {k} run{'s' if n > 1 else ''}" for cat in r["by_category"].values()
+                      for k, n in cat["kinds"].items())
+    cells = [f"control: {kinds}, reconciliation {c['reconcile']}, Flink HA {c['flink_ha']}"]
+    if "tamper" in r:
+        t = r["tamper"]
+        cells.append(f"tampered: validation reported {t['reported_divergent_windows']} of "
+                     f"{t['expected_divergent_windows']} divergent windows and {t['reported_missing_partitions']} of "
+                     f"{t['expected_missing_partitions']} missing partitions")
+    else:
+        cells.append(f"{r['divergent_windows_before_reconcile']} divergent windows and "
+                     f"{r['missing_partitions_before_reconcile']} missing partitions found")
+    cells.append(f"**{r['divergent_windows']} divergent windows, {r['missing_partitions']} missing partitions** left")
+    return "; ".join(cells)
+
+
 def recovery_row(s):
     r = s["recovery"]
+    if r.get("chain", {}).get("plan", "full") != "full":
+        return recovery_control_row(r)
     cats = ", ".join(f"{c} {r['by_category'][c]['runs']}" for c in r["by_category"])
     return (f"**{r['counted_runs']} recovery runs** with a fault confirmed landed ({cats}); "
             f"{r['missed_injections']} injections missed live work and were rerun; "
@@ -77,14 +96,18 @@ def features_row(s):
     if "schema_evolution" in f:
         e = f["schema_evolution"]
         cells.append(f"schema evolved mid-stream: {e['v1_rows']:,} version 1 rows and {e['v2_rows']:,} version 2 rows, "
-                     f"{e['divergent_windows']} divergent windows")
+                     f"{e['v2_rows_with_new_column']:,} of them written with the new column, "
+                     f"{e['commits_under_first_schema']:,} commits under the old schema and "
+                     f"{e['commits_under_current_schema']:,} under the new")
+    if "parity" in s:
+        cells.append(f"{s['parity']['divergent_windows']} divergent windows after all of it")
     return "; ".join(cells)
 
 
 def row(s):
     if "recovery" in s:
         return recovery_row(s)
-    if "features" in s and "parity" not in s:
+    if "features" in s:
         return features_row(s)
     return parity_row(s)
 

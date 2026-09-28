@@ -169,6 +169,37 @@ class Recovery(unittest.TestCase):
               "table,hour,bucket,rows\nagg_stream,0,,1\nagg_batch,0,,1\n")
         self.assertEqual(v.summarize(self.dir)["recovery"]["missing_partitions"], 1)
 
+    def test_a_one_run_control_is_not_held_to_ten_per_category(self):
+        recovery_phase(self.dir, FULL[10:11])
+        write(os.path.join(self.dir, "chain.txt"), "name=nc plan=one:flink-jobmanager-kill seed=7 reconcile=off "
+              "flink_ha=off smoke=0\n")
+        s = v.summarize(self.dir)["recovery"]
+        self.assertEqual(s["counted_runs"], 1)
+        self.assertEqual(s["chain"], {"plan": "one:flink-jobmanager-kill", "reconcile": "off", "flink_ha": "off"})
+
+    def test_a_full_plan_still_needs_ten_per_category(self):
+        recovery_phase(self.dir, FULL[:29])
+        write(os.path.join(self.dir, "chain.txt"), "name=r plan=full seed=7 reconcile=on flink_ha=on smoke=0\n")
+        with self.assertRaisesRegex(ValueError, "9 counted kafka runs"):
+            v.summarize(self.dir)
+
+    def test_tamper_damage_is_compared_with_what_validation_reported(self):
+        recovery_phase(self.dir, FULL[10:11])
+        write(os.path.join(self.dir, "chain.txt"), "name=nc plan=one:flink-jobmanager-kill seed=7 reconcile=on "
+              "flink_ha=on tamper=on smoke=0\n")
+        r = os.path.join(self.dir, "runs", "00")
+        write(os.path.join(r, "tamper.json"), json.dumps({"expected_divergent_windows": 4,
+                                                          "expected_missing_partitions": 1}))
+        write(os.path.join(r, "reconcile.json"), json.dumps({"repair_rounds": 1, "divergent_windows_before": 4,
+                                                            "missing_partitions_before": 1}))
+        t = v.summarize(self.dir)["recovery"]["tamper"]
+        self.assertEqual(t, {"expected_divergent_windows": 4, "reported_divergent_windows": 4,
+                             "expected_missing_partitions": 1, "reported_missing_partitions": 1,
+                             "reported_exactly": True})
+        write(os.path.join(r, "reconcile.json"), json.dumps({"repair_rounds": 1, "divergent_windows_before": 3,
+                                                            "missing_partitions_before": 1}))
+        self.assertFalse(v.summarize(self.dir)["recovery"]["tamper"]["reported_exactly"])
+
 
 if __name__ == "__main__":
     unittest.main()

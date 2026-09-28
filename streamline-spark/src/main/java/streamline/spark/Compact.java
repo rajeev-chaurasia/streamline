@@ -1,5 +1,6 @@
 package streamline.spark;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,7 +33,7 @@ public final class Compact {
     Map<String, String> lake = Lake.load(Path.of(a.get("lake")));
     SparkSession spark = Replay.session(SparkSession.builder().appName("streamline-compact"), lake);
     Map<String, Object> result = run(spark, lake, a.get("namespace"));
-    Files.writeString(Path.of(a.get("out")), result.toString() + "\n");
+    Files.writeString(Path.of(a.get("out")), new ObjectMapper().writeValueAsString(result) + "\n");
     spark.stop();
   }
 
