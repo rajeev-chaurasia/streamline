@@ -149,7 +149,7 @@ for f in offsets.csv producer_seconds.csv expected_aggs.csv expected_partitions.
   cp "$WORK/drive/$f" "$STAGE/"
 done
 cp "$WORK/compact/compaction.json" "$WORK/replay/replay.json" "$STAGE/"
-for f in stream_aggs.csv.gz batch_aggs.csv.gz sql_aggs.csv.gz tables.json snapshots.csv pruning.json schema.json validation.json; do
+for f in stream_aggs.csv.gz batch_aggs.csv.gz sql_aggs.csv.gz tables.json pruning.json schema.json validation.json; do
   cp "$WORK/harness/$f" "$STAGE/"
 done
 python3 - "$WORK/restart.json" "$STAGE/restart.json" <<'PY'
