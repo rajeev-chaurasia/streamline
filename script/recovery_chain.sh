@@ -8,19 +8,20 @@
 #   script/recovery_chain.sh --name recovery --plan full
 #   script/recovery_chain.sh --name recovery-smoke --plan smoke --smoke
 #   script/recovery_chain.sh --name x --plan full --print-plan
+#   script/recovery_chain.sh --name nc-recovery-tamper --plan one:flink-taskmanager-kill --tamper on
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # A kubeconfig of its own: other projects on this machine switch the
 # shared current context, which once sent an install to a local cluster.
 export KUBECONFIG=$PWD/var/kubeconfig
 
-NAME="" PLAN="" SMOKE=0 PRINT=0 SEED=7 RECONCILE=on FLINK_HA=on
+NAME="" PLAN="" SMOKE=0 PRINT=0 SEED=7 RECONCILE=on FLINK_HA=on TAMPER=off
 while [ $# -gt 0 ]; do
   flag=$1
   case "$flag" in
     --smoke) SMOKE=1; shift; continue ;;
     --print-plan) PRINT=1; shift; continue ;;
-    --name|--plan|--seed|--reconcile|--flink-ha) ;;
+    --name|--plan|--seed|--reconcile|--flink-ha|--tamper) ;;
     *) echo "unknown argument: $flag" >&2; exit 2 ;;
   esac
   if [ $# -lt 2 ] || [[ $2 == --* ]]; then echo "$flag needs a value" >&2; exit 2; fi
@@ -30,6 +31,7 @@ while [ $# -gt 0 ]; do
     --seed) SEED=$2 ;;
     --reconcile) RECONCILE=$2 ;;
     --flink-ha) FLINK_HA=$2 ;;
+    --tamper) TAMPER=$2 ;;
   esac
   shift 2
 done
@@ -39,7 +41,8 @@ done
 [ ${#NAME} -le 21 ] || { echo "--name is ${#NAME} characters; at most 21 fit a Flink deployment name" >&2; exit 2; }
 [[ $PLAN =~ ^(full|smoke|one:[a-z-]+)$ ]] || { echo "--plan is full, smoke or one:KIND" >&2; exit 2; }
 [[ $SEED =~ ^[0-9]+$ ]] || { echo "--seed must be a whole number" >&2; exit 2; }
-[[ $RECONCILE =~ ^(on|off)$ && $FLINK_HA =~ ^(on|off)$ ]] || { echo "--reconcile and --flink-ha are on or off" >&2; exit 2; }
+[[ $RECONCILE =~ ^(on|off)$ && $FLINK_HA =~ ^(on|off)$ && $TAMPER =~ ^(on|off)$ ]] \
+  || { echo "--reconcile, --flink-ha and --tamper are on or off" >&2; exit 2; }
 
 # The full plan is 10 runs per category, interleaved in a seeded order so a
 # drift in the cluster over the chain does not land on one category. The
@@ -70,7 +73,7 @@ nl -v0 -w2 -s' ' <<<"$plan"
 if [ "$SMOKE" = 1 ]; then OUT=var/runs/$NAME; else OUT=evidence/$NAME; fi
 [ ! -e "$OUT" ] || { echo "$OUT already exists; evidence is never overwritten" >&2; exit 2; }
 mkdir -p "$OUT/runs"
-echo "name=$NAME plan=$PLAN seed=$SEED reconcile=$RECONCILE flink_ha=$FLINK_HA smoke=$SMOKE" | tee "$OUT/chain.txt"
+echo "name=$NAME plan=$PLAN seed=$SEED reconcile=$RECONCILE flink_ha=$FLINK_HA tamper=$TAMPER smoke=$SMOKE" | tee "$OUT/chain.txt"
 
 TF=(terraform -chdir=deploy/terraform)
 REGISTRY=$("${TF[@]}" output -raw registry)
@@ -154,10 +157,15 @@ attempt() {
     --out /out/repair-plan.json --report)
   local rounds=2
   [ "$RECONCILE" = on ] || rounds=0
+  # The tamper control damages the tables after recovery, so validation has
+  # known damage to report and reconciliation known damage to undo.
+  local tamper=true
+  [ "$TAMPER" = off ] || tamper="\$H tamper --trino $trino --namespace $ICEBERG_NS --expected /out --out /out/tamper.json"
   start_pod "reconcile-$RUN" "$REGISTRY/spark:$VERSION" compute 4 14Gi sh -c '
     set -e
     H="java -cp /opt/streamline/harness.jar streamline.harness.Main"
     cp /etc/expected/* /out/
+    '"$tamper"'
     $H reconcile --trino '"$trino"' --namespace '"$ICEBERG_NS"' --expected /out --out-dir /out \
       --max-rounds '"$rounds"' -- "$@" || true
     $H export --trino '"$trino"' --namespace '"$ICEBERG_NS"' --out /out
@@ -192,6 +200,7 @@ PY
     mkdir -p "$dest"
     python3 -c "import json; i=json.load(open('$work/inject/injection.json')); json.dump({'kind': i['kind'], 'proof': i['proof']}, open('$dest/landing.json', 'w'), indent=2, sort_keys=True)"
     cp "$work/drive/expected_aggs.csv" "$work/drive/expected_partitions.csv" "$work/drive/drive-args.txt" "$dest/"
+    [ ! -f "$work/reconcile/tamper.json" ] || cp "$work/reconcile/tamper.json" "$dest/"
     cp "$work/reconcile/"{stream_aggs.csv.gz,batch_aggs.csv.gz,sql_aggs.csv.gz,found_partitions.csv,reconcile.json,pre_reconcile.json,tables.json} "$dest/"
   fi
 }

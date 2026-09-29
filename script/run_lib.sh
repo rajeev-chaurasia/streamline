@@ -93,6 +93,11 @@ setup_spark() {
     --conf spark.kubernetes.authenticate.executor.serviceAccountName=streamline
     --conf spark.kubernetes.executor.podTemplateFile=/etc/spark-templates/executor.yaml
     --conf spark.executor.instances=2 --conf spark.executor.cores=3 --conf spark.executor.memory=9g
+    # A killed executor's task pool shuts down before the driver hears it is
+    # gone, and every retry sent there in that gap is rejected at once: one
+    # replay burned all four attempts of a task in 145 ms and aborted. A task
+    # that fails on an executor is retried elsewhere instead.
+    --conf spark.excludeOnFailure.enabled=true --conf spark.excludeOnFailure.task.maxTaskAttemptsPerExecutor=1
     --conf spark.driver.memory=4g --conf 'spark.driver.host=$(POD_IP)')
   "${K[@]}" create configmap spark-executor-template --dry-run=client -o yaml --from-literal=executor.yaml="
 spec:
