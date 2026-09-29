@@ -1,0 +1,1 @@
+name=nc-recovery-unsafe plan=one:flink-jobmanager-kill seed=7 reconcile=off flink_ha=off tamper=off smoke=0

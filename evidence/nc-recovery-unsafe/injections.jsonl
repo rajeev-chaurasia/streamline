@@ -1,0 +1,1 @@
+{"attempt": 1, "category": "checkpoint", "fault_ended_at_ms": 1796178320628, "injected_at_ms": 1796178320490, "kind": "flink-jobmanager-kill", "landed": true, "recovered_at_ms": 1796178667334, "run": "00", "target": "stream-nc-recovery-unsafe-0-1-1796178185-94759b68-hz42b", "work_dir": "var/runs/nc-recovery-unsafe-0-1-1796178185"}

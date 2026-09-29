@@ -1,0 +1,1 @@
+name=nc-recovery-tamper plan=one:flink-taskmanager-kill seed=7 reconcile=on flink_ha=on tamper=on smoke=0

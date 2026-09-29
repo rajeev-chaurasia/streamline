@@ -1,0 +1,6 @@
+{
+  "events_rows" : 2930314,
+  "events_duplicate_ids" : 556715,
+  "events_late_rows" : 2972,
+  "watermark_late_rows" : 0
+}

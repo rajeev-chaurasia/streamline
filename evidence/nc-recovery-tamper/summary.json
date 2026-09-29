@@ -1,0 +1,63 @@
+{
+  "phase": "nc-recovery-tamper",
+  "recovery": {
+    "counted_runs": 1,
+    "missed_injections": 0,
+    "missed_by_kind": {},
+    "by_category": {
+      "executor": {
+        "runs": 1,
+        "kinds": {
+          "flink-taskmanager-kill": 1
+        },
+        "recovery_p50_s": 33.388,
+        "recovery_max_s": 33.388
+      },
+      "checkpoint": {
+        "runs": 0,
+        "kinds": {},
+        "recovery_p50_s": null,
+        "recovery_max_s": null
+      },
+      "kafka": {
+        "runs": 0,
+        "kinds": {},
+        "recovery_p50_s": null,
+        "recovery_max_s": null
+      }
+    },
+    "divergent_windows": 0,
+    "divergent_windows_before_reconcile": 192,
+    "missing_partitions": 0,
+    "missing_partitions_before_reconcile": 1,
+    "runs_repaired": 1,
+    "chain": {
+      "plan": "one:flink-taskmanager-kill",
+      "reconcile": "on",
+      "flink_ha": "on"
+    },
+    "tamper": {
+      "expected_divergent_windows": 192,
+      "reported_divergent_windows": 192,
+      "expected_missing_partitions": 1,
+      "reported_missing_partitions": 1,
+      "reported_exactly": true
+    }
+  },
+  "files": [
+    "chain.txt",
+    "injections.jsonl",
+    "runs/00/batch_aggs.csv.gz",
+    "runs/00/drive-args.txt",
+    "runs/00/expected_aggs.csv",
+    "runs/00/expected_partitions.csv",
+    "runs/00/found_partitions.csv",
+    "runs/00/landing.json",
+    "runs/00/pre_reconcile.json",
+    "runs/00/reconcile.json",
+    "runs/00/sql_aggs.csv.gz",
+    "runs/00/stream_aggs.csv.gz",
+    "runs/00/tables.json",
+    "runs/00/tamper.json"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "clean_before" : false,
+  "clean_after" : true,
+  "repair_rounds" : 1,
+  "divergent_windows_before" : 192,
+  "divergent_windows_after" : 0,
+  "missing_partitions_before" : 1,
+  "missing_partitions_after" : 0,
+  "partitions_with_wrong_rows_before" : 0,
+  "partitions_with_wrong_rows_after" : 0
+}

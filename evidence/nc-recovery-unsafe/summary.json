@@ -1,0 +1,55 @@
+{
+  "phase": "nc-recovery-unsafe",
+  "recovery": {
+    "counted_runs": 1,
+    "missed_injections": 0,
+    "missed_by_kind": {},
+    "by_category": {
+      "executor": {
+        "runs": 0,
+        "kinds": {},
+        "recovery_p50_s": null,
+        "recovery_max_s": null
+      },
+      "checkpoint": {
+        "runs": 1,
+        "kinds": {
+          "flink-jobmanager-kill": 1
+        },
+        "recovery_p50_s": 346.844,
+        "recovery_max_s": 346.844
+      },
+      "kafka": {
+        "runs": 0,
+        "kinds": {},
+        "recovery_p50_s": null,
+        "recovery_max_s": null
+      }
+    },
+    "divergent_windows": 128,
+    "divergent_windows_before_reconcile": 128,
+    "missing_partitions": 0,
+    "missing_partitions_before_reconcile": 0,
+    "runs_repaired": 0,
+    "chain": {
+      "plan": "one:flink-jobmanager-kill",
+      "reconcile": "off",
+      "flink_ha": "off"
+    }
+  },
+  "files": [
+    "chain.txt",
+    "injections.jsonl",
+    "runs/00/batch_aggs.csv.gz",
+    "runs/00/drive-args.txt",
+    "runs/00/expected_aggs.csv",
+    "runs/00/expected_partitions.csv",
+    "runs/00/found_partitions.csv",
+    "runs/00/landing.json",
+    "runs/00/pre_reconcile.json",
+    "runs/00/reconcile.json",
+    "runs/00/sql_aggs.csv.gz",
+    "runs/00/stream_aggs.csv.gz",
+    "runs/00/tables.json"
+  ]
+}

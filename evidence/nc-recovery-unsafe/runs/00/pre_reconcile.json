@@ -1,0 +1,957 @@
+{
+  "divergent_windows" : 128,
+  "missing_partitions" : 0,
+  "partitions_with_wrong_rows" : 8,
+  "expected_windows" : 192,
+  "expected_partitions" : 8,
+  "events_rows" : 2930314,
+  "events_duplicate_ids" : 556715,
+  "events_late_rows" : 2972,
+  "watermark_late_rows" : 0,
+  "windows" : [ {
+    "category" : 0,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 0,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 1,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 1,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 2,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 2,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 3,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 3,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 4,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 4,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 5,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 5,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 6,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 6,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 7,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 7,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 8,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 8,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 9,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 9,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 10,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 10,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 11,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 11,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 12,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 12,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 13,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 13,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 14,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 14,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 15,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 15,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 16,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 16,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 17,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 17,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 18,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 18,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 19,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 19,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 20,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 20,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 21,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 21,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 22,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 22,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 23,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 23,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 24,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 24,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 25,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 25,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 26,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 26,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 27,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 27,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 28,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 28,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 29,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 29,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 30,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 30,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 31,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 31,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 32,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 32,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 33,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 33,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 34,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 34,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 35,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 35,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 36,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 36,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 37,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 37,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 38,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 38,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 39,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 39,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 40,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 40,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 41,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 41,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 42,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 42,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 43,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 43,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 44,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 44,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 45,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 45,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 46,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 46,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 47,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 47,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 48,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 48,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 49,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 49,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 50,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 50,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 51,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 51,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 52,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 52,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 53,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 53,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 54,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 54,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 55,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 55,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 56,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 56,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 57,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 57,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 58,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 58,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 59,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 59,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 60,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 60,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 61,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 61,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 62,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 62,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 63,
+    "window_start_ms" : 1796178240000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  }, {
+    "category" : 63,
+    "window_start_ms" : 1796178300000,
+    "in_expected" : true,
+    "stream_ok" : true,
+    "batch_ok" : true,
+    "sql_ok" : false
+  } ],
+  "partitions" : [ {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 0,
+    "expected_rows" : 287576,
+    "found_rows" : 355160
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 1,
+    "expected_rows" : 308060,
+    "found_rows" : 380186
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 2,
+    "expected_rows" : 288405,
+    "found_rows" : 356052
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 3,
+    "expected_rows" : 301638,
+    "found_rows" : 372302
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 4,
+    "expected_rows" : 307399,
+    "found_rows" : 379779
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 5,
+    "expected_rows" : 292942,
+    "found_rows" : 361311
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 6,
+    "expected_rows" : 294101,
+    "found_rows" : 363286
+  }, {
+    "table_name" : "events",
+    "hour" : 498938,
+    "bucket" : 7,
+    "expected_rows" : 293478,
+    "found_rows" : 362238
+  } ]
+}
