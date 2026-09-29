@@ -8,6 +8,7 @@ import org.apache.iceberg.catalog.Catalog;
 import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.SupportsNamespaces;
 import org.apache.iceberg.catalog.TableIdentifier;
+import org.apache.iceberg.exceptions.CommitFailedException;
 import org.apache.iceberg.types.Types;
 import org.apache.iceberg.util.BucketUtil;
 import streamline.core.Event;
@@ -89,9 +90,21 @@ public final class Tables {
    */
   public static void evolve(Catalog catalog, String namespace) {
     for (String t : new String[] {EVENTS, EVENTS_LATE, WATERMARK_LATE}) {
-      var table = catalog.loadTable(id(namespace, t));
-      if (table.schema().findField(UNIT) == null) {
-        table.updateSchema().addColumn(UNIT, Types.StringType.get()).commit();
+      // A schema change is not retried by Iceberg, and the stream commits
+      // every second, so the loaded table is often stale by commit time.
+      for (int attempt = 1; ; attempt++) {
+        var table = catalog.loadTable(id(namespace, t));
+        if (table.schema().findField(UNIT) != null) {
+          break;
+        }
+        try {
+          table.updateSchema().addColumn(UNIT, Types.StringType.get()).commit();
+          break;
+        } catch (CommitFailedException e) {
+          if (attempt == 10) {
+            throw e;
+          }
+        }
       }
     }
   }

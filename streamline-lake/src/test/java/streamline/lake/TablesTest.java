@@ -3,13 +3,17 @@ package streamline.lake;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Random;
 import org.apache.iceberg.PartitionKey;
+import org.apache.iceberg.catalog.Catalog;
+import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.data.GenericRecord;
 import org.apache.iceberg.data.InternalRecordWrapper;
 import org.apache.iceberg.jdbc.JdbcCatalog;
@@ -33,6 +37,31 @@ class TablesTest {
     Tables.ensure(c, "run_1");
     for (String t : new String[] {Tables.EVENTS, Tables.EVENTS_LATE, Tables.WATERMARK_LATE, Tables.AGG_STREAM, Tables.AGG_BATCH}) {
       assertTrue(c.tableExists(Tables.id("run_1", t)), t);
+    }
+  }
+
+  /**
+   * The stream commits every second while the column is added, so the table
+   * the schema change was based on is often stale by the time it commits.
+   * Here every table gets another commit between being loaded and evolved.
+   */
+  @Test
+  void evolveSurvivesACommitLandingBetweenLoadAndSchemaChange() {
+    JdbcCatalog real = catalog(dir);
+    Tables.ensure(real, "busy");
+    var raced = new HashSet<TableIdentifier>();
+    Catalog racing = (Catalog) Proxy.newProxyInstance(Catalog.class.getClassLoader(), new Class<?>[] {Catalog.class},
+        (proxy, method, args) -> {
+          Object result = method.invoke(real, args);
+          if (method.getName().equals("loadTable") && raced.add((TableIdentifier) args[0])) {
+            real.loadTable((TableIdentifier) args[0]).updateProperties().set("raced", "yes").commit();
+          }
+          return result;
+        });
+    Tables.evolve(racing, "busy");
+    assertTrue(Tables.hasUnit(real, "busy"));
+    for (String t : new String[] {Tables.EVENTS_LATE, Tables.WATERMARK_LATE}) {
+      assertTrue(real.loadTable(Tables.id("busy", t)).schema().findField(Tables.UNIT) != null, t);
     }
   }
 
