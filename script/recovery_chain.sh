@@ -104,7 +104,11 @@ attempt() {
   local records=2400000
   [ "$kind" != spark-executor-kill ] || records=12000000
   # A seeded delay into the load, different for every attempt of a run.
-  local delay; delay=$(python3 -c "import random; print(random.Random($SEED * 1000 + $index * 10 + $try).randint(20000, 70000))")
+  # A replay's delay counts from its first running stage, and its tasks run
+  # for about a minute, sometimes less, so it falls early in that minute.
+  local low=20000 high=70000
+  [ "$kind" != spark-executor-kill ] || { low=2000; high=15000; }
+  local delay; delay=$(python3 -c "import random; print(random.Random($SEED * 1000 + $index * 10 + $try).randint($low, $high))")
   echo "run $index attempt $try: $kind, $records records, injection after ${delay} ms" | tee "$work/settings.txt"
 
   script/preflight.sh "$TOPIC" "$ICEBERG_NS" > "$work/preflight.txt"

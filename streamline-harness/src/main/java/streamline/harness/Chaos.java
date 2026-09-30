@@ -64,20 +64,25 @@ public final class Chaos {
     if (!PROOF.containsKey(kind)) {
       throw new IllegalArgumentException("unknown fault kind " + kind + "; known: " + PROOF.keySet());
     }
-    Thread.sleep(delayMs);
+    boolean replay = kind.equals("spark-executor-kill");
+    // A replay runs for about a minute once its tasks start, sometimes less,
+    // so its delay counts from the first running stage, not from launch.
+    if (!replay) {
+      Thread.sleep(delayMs);
+    }
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("kind", kind);
     out.put("category", CATEGORY.get(kind));
     Map<String, Object> proof = switch (CATEGORY.get(kind)) {
       case "kafka" -> kafka(kind, t, out);
-      default -> kind.equals("spark-executor-kill") ? spark(t, out) : flink(kind, t, out);
+      default -> replay ? spark(t, delayMs, out) : flink(kind, t, out);
     };
     out.put("proof", proof);
     out.put("landed", landed(kind, proof));
     return out;
   }
 
-  private static Map<String, Object> spark(Target t, Map<String, Object> out) throws Exception {
+  private static Map<String, Object> spark(Target t, long delayMs, Map<String, Object> out) throws Exception {
     String app = waitFor(Duration.ofMinutes(5), () -> {
       JsonNode apps = get(t.sparkUi() + "/api/v1/applications");
       return apps != null && apps.size() > 0 ? apps.get(0).get("id").asText() : null;
@@ -88,6 +93,11 @@ public final class Chaos {
       JsonNode active = get(base + "/stages?status=active");
       return active != null && active.size() > 0 ? true : null;
     });
+    Thread.sleep(delayMs);
+    JsonNode active = get(base + "/stages?status=active");
+    if (active == null || active.size() == 0) {
+      return Map.of();
+    }
     List<String> executors = pods("spark-role=executor,spark-app-selector=" + app);
     if (executors.isEmpty()) {
       throw new IllegalStateException("no executor pods for " + app);
