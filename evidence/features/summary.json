@@ -1,0 +1,142 @@
+{
+  "phase": "features",
+  "run": {
+    "checkpoint_ms": "1000",
+    "commit": "7a7360052426093b55571d788eccf20870747483",
+    "evolve_at_s": "100",
+    "image_digests": {
+      "flink": "sha256:7375af752d57e5e3d088de5d18647034c32c6c117b3af21e319666585c6a1f84",
+      "spark": "sha256:cc363883c40dd3f7b4f5c5e053026f0572c29937d10f4b327bbdbf67b4201949",
+      "tools": "sha256:f42d84a61458b347c1f0aed8650bd376d34c37f93295e0272cdcfa9fceadb177"
+    },
+    "name": "features",
+    "namespace": "features_1796190083",
+    "parallelism": "6",
+    "partitions": "24",
+    "rate": "24000",
+    "records": "4800000",
+    "run": "features-1796190083",
+    "seed": "1",
+    "smoke": "0",
+    "taskmanagers": "3",
+    "v2_from": "100000",
+    "watermark_ms": "30000"
+  },
+  "records": {
+    "replayed": 4800000,
+    "sent": 4800000,
+    "acked": 4800000,
+    "failed": 0
+  },
+  "parity": {
+    "windows": {
+      "expected": 320,
+      "stream": 320,
+      "batch": 320,
+      "sql": 320
+    },
+    "sources_compared": [
+      "batch",
+      "expected",
+      "sql",
+      "stream"
+    ],
+    "divergent_windows": 0,
+    "generator": {
+      "records": 4800000,
+      "data": 4752427,
+      "duplicates": 47549,
+      "late": 4624,
+      "on_time": 4747803,
+      "ticks": 24
+    },
+    "late": {
+      "expected": 4624,
+      "stream": 4624,
+      "batch": 4624
+    },
+    "watermark_late": 0,
+    "events_rows": 4747803,
+    "events_duplicate_ids": 0,
+    "replay_counts": {
+      "records": 4800000,
+      "malformed": 0,
+      "ticks": 24,
+      "duplicates": 47549,
+      "late": 4624,
+      "on_time": 4747803,
+      "windows": 320
+    }
+  },
+  "rate": {
+    "producing_seconds": 201,
+    "offered_per_second": {
+      "min": 23999,
+      "median": 24000,
+      "max": 24002,
+      "mean": 24000
+    }
+  },
+  "features": {
+    "pruning": {
+      "full": {
+        "splits": 13,
+        "processed_rows": 4747803,
+        "physical_input_bytes": 13813806
+      },
+      "pruned": {
+        "splits": 6,
+        "processed_rows": 604021,
+        "physical_input_bytes": 2595085
+      },
+      "rows_read_fraction": 0.127221
+    },
+    "compaction": {
+      "events": {
+        "files_after": 8,
+        "added": 8,
+        "files_before": 512,
+        "rewritten": 512
+      },
+      "events_late": {
+        "files_after": 8,
+        "added": 8,
+        "files_before": 505,
+        "rewritten": 505
+      },
+      "agg_stream": {
+        "files_after": 1,
+        "added": 1,
+        "files_before": 4,
+        "rewritten": 4
+      }
+    },
+    "schema_evolution": {
+      "schemas": 2,
+      "commits_under_first_schema": 50,
+      "commits_under_current_schema": 16,
+      "v1_rows": 2397657,
+      "v2_rows": 2350146,
+      "v2_rows_with_new_column": 1656604
+    }
+  },
+  "files": [
+    "batch_aggs.csv.gz",
+    "compaction.json",
+    "drive-args.txt",
+    "expected.json",
+    "expected_aggs.csv",
+    "expected_partitions.csv",
+    "offsets.csv",
+    "producer_seconds.csv",
+    "pruning.json",
+    "replay.json",
+    "restart.json",
+    "run.json",
+    "schema.json",
+    "sql_aggs.csv.gz",
+    "stream_aggs.csv.gz",
+    "tables.json",
+    "validation.json"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "job_id": "799b4a55b6ce6822620d2398282aaf66",
+  "job_state": "RUNNING",
+  "restart_nonce": 1,
+  "savepoint_info": {
+    "lastPeriodicSavepointTimestamp": 0,
+    "savepointHistory": []
+  },
+  "upgrade_mode": "savepoint",
+  "upgrade_savepoint_path": "gs://streamline-lake-medi-agent-490106/savepoints/features-1796190083/savepoint-1b15bd-107e146878fe"
+}

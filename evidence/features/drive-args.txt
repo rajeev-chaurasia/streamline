@@ -1,0 +1,1 @@
+{bootstrap=kafka-kafka-bootstrap:9092, drain-timeout-s=300, duplicate-rate=0.01, group=features-1796190083, lake=/etc/streamline/lake.properties, late-rate=0.001, max-delay-ms=20000, namespace=features_1796190083, out=/out, partitions=24, rate=24000, records=4800000, seed=1, topic=features-1796190083, tripwire-lag=off, tripwire-seconds=60, v2-from=100000}

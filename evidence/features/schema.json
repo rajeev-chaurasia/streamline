@@ -1,0 +1,23 @@
+{
+  "rows_by_version" : [ {
+    "schema_version" : 1,
+    "rows" : 2397657,
+    "with_unit" : 0
+  }, {
+    "schema_version" : 2,
+    "rows" : 2350146,
+    "with_unit" : 1656604
+  } ],
+  "current_schema_id" : 1,
+  "schemas" : [ {
+    "id" : 0,
+    "columns" : [ "event_id", "source_id", "category", "event_time", "produce_time", "value", "schema_version" ]
+  }, {
+    "id" : 1,
+    "columns" : [ "event_id", "source_id", "category", "event_time", "produce_time", "value", "schema_version", "unit" ]
+  } ],
+  "snapshots_by_schema" : {
+    "0" : 50,
+    "1" : 16
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "full" : {
+    "sql" : "SELECT count(*), sum(value) FROM lake.features_1796190083.events",
+    "splits" : 13,
+    "processed_rows" : 4747803,
+    "physical_input_bytes" : 13813806
+  },
+  "pruned" : {
+    "sql" : "SELECT count(*), sum(value) FROM lake.features_1796190083.events WHERE source_id = 888 AND event_time >= TIMESTAMP '2026-12-02 05:00:00.0' AND event_time < TIMESTAMP '2026-12-02 05:00:00.0' + INTERVAL '1' HOUR",
+    "splits" : 6,
+    "processed_rows" : 604021,
+    "physical_input_bytes" : 2595085
+  }
+}

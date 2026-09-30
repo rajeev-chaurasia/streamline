@@ -1,0 +1,22 @@
+{
+  "checkpoint_ms": "1000",
+  "commit": "7a7360052426093b55571d788eccf20870747483",
+  "evolve_at_s": "100",
+  "image_digests": {
+    "flink": "sha256:7375af752d57e5e3d088de5d18647034c32c6c117b3af21e319666585c6a1f84",
+    "spark": "sha256:cc363883c40dd3f7b4f5c5e053026f0572c29937d10f4b327bbdbf67b4201949",
+    "tools": "sha256:f42d84a61458b347c1f0aed8650bd376d34c37f93295e0272cdcfa9fceadb177"
+  },
+  "name": "features",
+  "namespace": "features_1796190083",
+  "parallelism": "6",
+  "partitions": "24",
+  "rate": "24000",
+  "records": "4800000",
+  "run": "features-1796190083",
+  "seed": "1",
+  "smoke": "0",
+  "taskmanagers": "3",
+  "v2_from": "100000",
+  "watermark_ms": "30000"
+}
