@@ -8,6 +8,7 @@
 #   script/recovery_chain.sh --name recovery --plan full
 #   script/recovery_chain.sh --name recovery-smoke --plan smoke --smoke
 #   script/recovery_chain.sh --name x --plan full --print-plan
+#   script/recovery_chain.sh --name recovery --plan full --resume
 #   script/recovery_chain.sh --name nc-recovery-tamper --plan one:flink-taskmanager-kill --tamper on
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,12 +16,13 @@ cd "$(dirname "$0")/.."
 # shared current context, which once sent an install to a local cluster.
 export KUBECONFIG=$PWD/var/kubeconfig
 
-NAME="" PLAN="" SMOKE=0 PRINT=0 SEED=7 RECONCILE=on FLINK_HA=on TAMPER=off
+NAME="" PLAN="" SMOKE=0 PRINT=0 RESUME=0 SEED=7 RECONCILE=on FLINK_HA=on TAMPER=off
 while [ $# -gt 0 ]; do
   flag=$1
   case "$flag" in
     --smoke) SMOKE=1; shift; continue ;;
     --print-plan) PRINT=1; shift; continue ;;
+    --resume) RESUME=1; shift; continue ;;
     --name|--plan|--seed|--reconcile|--flink-ha|--tamper) ;;
     *) echo "unknown argument: $flag" >&2; exit 2 ;;
   esac
@@ -71,9 +73,19 @@ nl -v0 -w2 -s' ' <<<"$plan"
 [ "$PRINT" = 0 ] || exit 0
 
 if [ "$SMOKE" = 1 ]; then OUT=var/runs/$NAME; else OUT=evidence/$NAME; fi
-[ ! -e "$OUT" ] || { echo "$OUT already exists; evidence is never overwritten" >&2; exit 2; }
-mkdir -p "$OUT/runs"
-echo "name=$NAME plan=$PLAN seed=$SEED reconcile=$RECONCILE flink_ha=$FLINK_HA tamper=$TAMPER smoke=$SMOKE" | tee "$OUT/chain.txt"
+header="name=$NAME plan=$PLAN seed=$SEED reconcile=$RECONCILE flink_ha=$FLINK_HA tamper=$TAMPER smoke=$SMOKE"
+# A chain that stopped on something outside the system, such as the API
+# connection dropping, carries on from its first unrecorded run with the same
+# settings. Recorded runs are kept as they are, and the restart is noted.
+if [ "$RESUME" = 1 ]; then
+  [ "$(head -1 "$OUT/chain.txt" 2>/dev/null)" = "$header" ] || { echo "$OUT/chain.txt does not match these settings; nothing to resume" >&2; exit 2; }
+  done_runs=$(find "$OUT/runs" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+  echo "resumed_from=$done_runs" | tee -a "$OUT/chain.txt"
+else
+  [ ! -e "$OUT" ] || { echo "$OUT already exists; evidence is never overwritten" >&2; exit 2; }
+  mkdir -p "$OUT/runs"
+  echo "$header" | tee "$OUT/chain.txt"
+fi
 
 TF=(terraform -chdir=deploy/terraform)
 REGISTRY=$("${TF[@]}" output -raw registry)
@@ -211,6 +223,7 @@ PY
 
 index=0
 while read -r kind; do
+  if [ -d "$OUT/runs/$(printf '%02d' "$index")" ]; then index=$((index + 1)); continue; fi
   for try in 1 2 3; do
     attempt "$index" "$kind" "$try"
     [ "$RESULT" = missed ] || break
