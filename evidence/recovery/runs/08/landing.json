@@ -1,0 +1,9 @@
+{
+  "kind": "flink-jobmanager-kill",
+  "proof": {
+    "failed_checkpoints_after_injection": 0,
+    "failures_after_injection": 0,
+    "restarts_after_injection": 1,
+    "restored_after_injection": true
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "kafka-broker-isolation",
+  "proof": {
+    "controller_changes": 0,
+    "leader_or_isr_changes": 1272,
+    "samples": 60
+  }
+}

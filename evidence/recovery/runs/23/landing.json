@@ -1,0 +1,9 @@
+{
+  "kind": "checkpoint-storage-cutoff",
+  "proof": {
+    "failed_checkpoints_after_injection": 1,
+    "failures_after_injection": 1,
+    "restarts_after_injection": 1,
+    "restored_after_injection": true
+  }
+}

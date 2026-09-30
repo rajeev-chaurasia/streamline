@@ -1,0 +1,8 @@
+{
+  "kind": "kraft-controller-kill",
+  "proof": {
+    "controller_changes": 58,
+    "leader_or_isr_changes": 1440,
+    "samples": 60
+  }
+}

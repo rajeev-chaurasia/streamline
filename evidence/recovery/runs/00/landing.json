@@ -1,0 +1,8 @@
+{
+  "kind": "kafka-broker-kill",
+  "proof": {
+    "controller_changes": 59,
+    "leader_or_isr_changes": 1440,
+    "samples": 60
+  }
+}

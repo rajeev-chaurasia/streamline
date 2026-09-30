@@ -1,0 +1,13 @@
+{
+  "divergent_windows" : 0,
+  "missing_partitions" : 0,
+  "partitions_with_wrong_rows" : 0,
+  "expected_windows" : 192,
+  "expected_partitions" : 8,
+  "events_rows" : 2374172,
+  "events_duplicate_ids" : 0,
+  "events_late_rows" : 2375,
+  "watermark_late_rows" : 0,
+  "windows" : [ ],
+  "partitions" : [ ]
+}

@@ -1,0 +1,1 @@
+{bootstrap=kafka-kafka-bootstrap:9092, drain-timeout-s=900, duplicate-rate=0.01, group=recovery-10-1-1796195428, lake=/etc/streamline/lake.properties, late-rate=0.001, max-delay-ms=20000, namespace=recovery_10_1_1796195428, out=/out, partitions=24, rate=24000, records=2400000, seed=17, topic=recovery-10-1-1796195428, tripwire-lag=off, tripwire-seconds=60, v2-from=never}

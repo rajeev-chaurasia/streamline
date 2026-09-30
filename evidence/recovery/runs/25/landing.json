@@ -1,0 +1,7 @@
+{
+  "kind": "spark-executor-kill",
+  "proof": {
+    "executors_removed": 1,
+    "failed_tasks": 6
+  }
+}
