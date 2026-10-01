@@ -34,7 +34,7 @@ def parity_row(s):
             late = p["late"]
             cells.append("late events " + ", ".join(f"{k} {late[k]:,}" for k in sorted(late)))
         if "watermark_late" in p:
-            cells.append(f"{p['watermark_late']} dropped by the watermark")
+            cells.append(f"{p['watermark_late']:,} dropped by the watermark")
     rt = s.get("rate", {})
     if "offered_per_second" in rt:
         o = rt["offered_per_second"]
